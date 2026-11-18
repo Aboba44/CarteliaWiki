@@ -2,3 +2,6 @@
 Thumbs.db
 desktop.ini
 ~$*
+
+# Локальные скиллы и служебные файлы DSH
+.dsh/
