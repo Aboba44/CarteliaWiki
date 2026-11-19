@@ -364,7 +364,7 @@ function showChurchHierarchy(syncRoute = true) {
     renderChurchHierarchyScreen();
     app.hidden = true;
     screen.hidden = false;
-    if (syncRoute) setWikiRoute("#church/hierarchy");
+    if (syncRoute) setWikiRoute(ROUTES.churchHierarchy());
 }
 
 function hideChurchHierarchyScreen() {

@@ -40,23 +40,8 @@ function setBreadcrumbs(items) {
 }
 
 function getSectionLabel(section) {
-    const labels = {
-        home: "Главная",
-        church: "Церковь",
-        belonging: "Расы",
-        gods: "Боги",
-        worlds: "Миры",
-        magic: "Магия",
-        orders: "Святые ордена",
-        theocracy: "Теократия",
-        hegemony: "Гегемония",
-        confederation: "Конфедерация",
-        map: "Карта",
-        author: "От автора",
-        reading: "Чтиво"
-    };
-
-    return labels[section] || section;
+    // Подписи разделов живут в реестре scripts/sections.js.
+    return WIKI_SECTIONS[section]?.label || section;
 }
 
 

@@ -53,7 +53,7 @@ function renderBelongingRoot() {
     if (!container) return;
 
     setBreadcrumbs([
-        { label: "Расы", route: "#races" },
+        { label: "Расы", route: ROUTES.section("races") },
         { label: "Принадлежность" }
     ]);
 
@@ -85,10 +85,10 @@ function showBelonging(belongingId, syncRoute = true) {
 
     if (!container || !belonging) return;
 
-    if (syncRoute) setWikiRoute(`#belonging/${belongingId}`);
+    if (syncRoute) setWikiRoute(ROUTES.belonging(belongingId));
     setBreadcrumbs([
-        { label: "Расы", route: "#races" },
-        { label: "Принадлежность", route: "#belonging" },
+        { label: "Расы", route: ROUTES.section("races") },
+        { label: "Принадлежность", route: ROUTES.section("belonging") },
         { label: belonging.name }
     ]);
 
@@ -147,11 +147,11 @@ function showCreatureCategory(belongingId, categoryId, syncRoute = true) {
 
     if (!container || !belonging || !category) return;
 
-    if (syncRoute) setWikiRoute(`#belonging/${belongingId}/${categoryId}`);
+    if (syncRoute) setWikiRoute(ROUTES.belongingCategory(belongingId, categoryId));
     setBreadcrumbs([
-        { label: "Расы", route: "#races" },
-        { label: "Принадлежность", route: "#belonging" },
-        { label: belonging.name, route: `#belonging/${belongingId}` },
+        { label: "Расы", route: ROUTES.section("races") },
+        { label: "Принадлежность", route: ROUTES.section("belonging") },
+        { label: belonging.name, route: ROUTES.belonging(belongingId) },
         { label: category.name }
     ]);
 
@@ -205,12 +205,12 @@ function showRace(raceId, categoryId = "sentient", syncRoute = true) {
 
     if (!container || !race || !belonging || !category) return;
 
-    if (syncRoute) setWikiRoute(`#belonging/${race.belonging}/${categoryId}/${raceId}`);
+    if (syncRoute) setWikiRoute(ROUTES.race(race.belonging, categoryId, raceId));
     setBreadcrumbs([
-        { label: "Расы", route: "#races" },
-        { label: "Принадлежность", route: "#belonging" },
-        { label: belonging.name, route: `#belonging/${race.belonging}` },
-        { label: category.name, route: `#belonging/${race.belonging}/${categoryId}` },
+        { label: "Расы", route: ROUTES.section("races") },
+        { label: "Принадлежность", route: ROUTES.section("belonging") },
+        { label: belonging.name, route: ROUTES.belonging(race.belonging) },
+        { label: category.name, route: ROUTES.belongingCategory(race.belonging, categoryId) },
         { label: race.name }
     ]);
 
@@ -233,3 +233,60 @@ function showRace(raceId, categoryId = "sentient", syncRoute = true) {
 /* =========================
    ПЕРЕКЛЮЧЕНИЕ РАЗДЕЛОВ
    ========================= */
+
+// Поисковый индекс: принадлежности, категории и расы.
+let raceSearchLocations = null;
+
+function getRaceSearchLocations() {
+    // Первая категория, в которой встречается раса: она же используется в маршруте расы.
+    if (raceSearchLocations) return raceSearchLocations;
+
+    raceSearchLocations = new Map();
+    Object.entries(raceBelongings).forEach(([belongingId, belonging]) => {
+        Object.entries(belonging.categories || {}).forEach(([categoryId, category]) => {
+            (category.races || []).forEach(raceId => {
+                if (!raceSearchLocations.has(raceId)) {
+                    raceSearchLocations.set(raceId, { belongingId, categoryId, belonging, category });
+                }
+            });
+        });
+    });
+
+    return raceSearchLocations;
+}
+
+function racesSearchEntries(add) {
+    Object.entries(raceBelongings).forEach(([belongingId, belonging]) => {
+        add({
+            title: belonging.name,
+            section: "races",
+            content: [belonging.description],
+            route: ROUTES.belonging(belongingId),
+            hierarchy: [getSearchSectionLabel("belonging")]
+        });
+
+        Object.entries(belonging.categories).forEach(([categoryId, category]) => {
+            add({
+                title: category.name,
+                section: "races",
+                content: [category.description],
+                route: ROUTES.belongingCategory(belongingId, categoryId),
+                hierarchy: [belonging.name]
+            });
+        });
+    });
+
+    Object.entries(races).forEach(([raceId, race]) => {
+        const location = getRaceSearchLocations().get(raceId);
+        const belonging = location?.belonging || raceBelongings[race.belonging];
+        const categoryId = location?.categoryId || "sentient";
+
+        add({
+            title: race.name,
+            section: "races",
+            content: [race.description, race.notes],
+            route: ROUTES.race(race.belonging, categoryId, raceId),
+            hierarchy: [belonging?.name, location?.category?.name]
+        });
+    });
+}

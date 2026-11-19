@@ -66,7 +66,20 @@ function addSearchEntry(entries, title, section, contentValues, route, open, hie
 }
 
 function buildSearchIndex() {
+    // Индекс собирается из статических секций страницы и из коллекторов каждой системы:
+    // система сама описывает, что из её данных попадает в поиск.
     const entries = [];
+
+    const add = item => addSearchEntry(
+        entries,
+        item.title,
+        getSearchSectionLabel(item.section),
+        item.content || [],
+        item.route,
+        item.open || null,
+        item.hierarchy || []
+    );
+
     const dynamicContent = [
         "#church-content",
         "#races-content",
@@ -86,254 +99,23 @@ function buildSearchIndex() {
         const content = getSearchableText(staticSection.textContent);
         if (!title && !content) return;
 
-        addSearchEntry(
-            entries,
+        add({
             title,
-            getSearchSectionLabel(section.id),
-            [content],
-            `#${section.id}`
-        );
-    });
-
-    Object.entries(godPantheons).forEach(([pantheonId, pantheon]) => {
-        const godsLabel = getSearchSectionLabel("gods");
-        addSearchEntry(entries, pantheon.name, godsLabel, [], `#gods/${pantheonId}`);
-
-        Object.entries(pantheon.categories).forEach(([categoryId, category]) => {
-            addSearchEntry(
-                entries,
-                category.name,
-                godsLabel,
-                [category.definition],
-                `#gods/${pantheonId}/category/${categoryId}`,
-                null,
-                [pantheon.name]
-            );
+            section: section.id,
+            content: [content],
+            route: ROUTES.section(section.id)
         });
     });
 
-    Object.entries(gods).forEach(([godId, god]) => {
-        const pantheonId = god.pantheon || "indigenous";
-        const pantheon = godPantheons[pantheonId];
-        const category = pantheon?.categories[god.category];
-        addSearchEntry(
-            entries,
-            god.name,
-            getSearchSectionLabel("gods"),
-            [god.title, god.description],
-            `#gods/${pantheonId}/god/${encodeURIComponent(godId)}`,
-            null,
-            [pantheon?.name, category?.name]
-        );
-    });
-
-    const raceLocations = new Map();
-    Object.entries(raceBelongings).forEach(([belongingId, belonging]) => {
-        addSearchEntry(
-            entries,
-            belonging.name,
-            getSearchSectionLabel("races"),
-            [belonging.description],
-            `#belonging/${belongingId}`,
-            null,
-            [getSearchSectionLabel("belonging")]
-        );
-
-        Object.entries(belonging.categories).forEach(([categoryId, category]) => {
-            addSearchEntry(
-                entries,
-                category.name,
-                getSearchSectionLabel("races"),
-                [category.description],
-                `#belonging/${belongingId}/${categoryId}`,
-                null,
-                [belonging.name]
-            );
-
-            (category.races || []).forEach(raceId => {
-                if (!raceLocations.has(raceId)) {
-                    raceLocations.set(raceId, { belongingId, categoryId, belonging, category });
-                }
-            });
-        });
-    });
-
-    Object.entries(races).forEach(([raceId, race]) => {
-        const location = raceLocations.get(raceId);
-        const belonging = location?.belonging || raceBelongings[race.belonging];
-        const categoryId = location?.categoryId || "sentient";
-        addSearchEntry(
-            entries,
-            race.name,
-            getSearchSectionLabel("races"),
-            [race.description, race.notes],
-            `#belonging/${race.belonging}/${categoryId}/${raceId}`,
-            null,
-            [belonging?.name, location?.category?.name]
-        );
-    });
-
-    Object.entries(races).forEach(([raceId, race]) => {
-        if (!race.peoples || !peoples[race.peoples]) return;
-
-        const group = peoples[race.peoples];
-        const belonging = raceBelongings[race.belonging];
-        const categoryId = raceLocations.get(raceId)?.categoryId || "sentient";
-        const groupRoute = `#belonging/${encodeURIComponent(race.belonging)}/${encodeURIComponent(categoryId)}/${encodeURIComponent(raceId)}/peoples`;
-
-        addSearchEntry(
-            entries,
-            group.name,
-            getSearchSectionLabel("races"),
-            [group.description],
-            `#belonging/${encodeURIComponent(race.belonging)}/${encodeURIComponent(categoryId)}/${encodeURIComponent(raceId)}`,
-            null,
-            [belonging?.name, race.name, "Народы"]
-        );
-
-        Object.entries(group.categories || {}).forEach(([peopleCategoryId, peopleCategory]) => {
-            const categoryRoute = `${groupRoute}/${encodeURIComponent(peopleCategoryId)}`;
-            addSearchEntry(
-                entries,
-                peopleCategory.name,
-                getSearchSectionLabel("races"),
-                [peopleCategory.description],
-                categoryRoute,
-                null,
-                [group.name, race.name]
-            );
-
-            Object.entries(peopleCategory.entries || {}).forEach(([peopleId, people]) => {
-                addSearchEntry(
-                    entries,
-                    people.name,
-                    getSearchSectionLabel("races"),
-                    [people.description],
-                    `${categoryRoute}/${encodeURIComponent(peopleId)}`,
-                    null,
-                    [peopleCategory.name, group.name]
-                );
-            });
-        });
-    });
-
-    Object.entries(church.branches).forEach(([branchId, branch]) => {
-        addSearchEntry(
-            entries,
-            branch.name,
-            getSearchSectionLabel("church"),
-            [branch.description],
-            `#church/${encodeURIComponent(branchId)}/about`
-        );
-
-        Object.entries(branch.chambers).forEach(([chamberId, chamber]) => {
-            addSearchEntry(
-                entries,
-                chamber.name,
-                getSearchSectionLabel("church"),
-                [chamber.description],
-                `#church/${encodeURIComponent(branchId)}/${encodeURIComponent(chamberId)}`,
-                null,
-                [branch.name]
-            );
-
-            (chamber.topics || []).forEach((topic, topicIndex) => {
-                addSearchEntry(
-                    entries,
-                    topic.name,
-                    getSearchSectionLabel("church"),
-                    [topic.description],
-                    `#church/${encodeURIComponent(branchId)}/${encodeURIComponent(chamberId)}/topic/${topicIndex}`,
-                    null,
-                    [branch.name, chamber.name]
-                );
-            });
-        });
-    });
-
-    let churchOrderRoute = null;
-    Object.entries(church.branches).some(([branchId, branch]) =>
-        Object.entries(branch.chambers).some(([chamberId, chamber]) => {
-            const topicIndex = (chamber.topics || []).findIndex(topic => topic.type === "orders");
-            if (topicIndex < 0) return false;
-
-            churchOrderRoute = `#church/${encodeURIComponent(branchId)}/${encodeURIComponent(chamberId)}/topic/${topicIndex}`;
-            return true;
-        })
-    );
-
-    Object.entries(orders).forEach(([orderId, order]) => {
-        const route = churchOrderRoute
-            ? `${churchOrderRoute}/order/${encodeURIComponent(orderId)}`
-            : `#orders/${encodeURIComponent(orderId)}`;
-        addSearchEntry(
-            entries,
-            order.name,
-            getSearchSectionLabel("church"),
-            [order.description],
-            route,
-            null,
-            [church.branches[order.branch]?.name || order.branch, getSearchSectionLabel("orders")]
-        );
-    });
-
-    magic.foundations.forEach(topic => {
-        addSearchEntry(
-            entries,
-            topic.title,
-            getSearchSectionLabel("magic"),
-            [topic.description, topic.summary],
-            `#magic/foundation/${encodeURIComponent(topic.id)}`,
-            null,
-            ["Основы"]
-        );
-    });
-
-    Object.entries(magic.types).forEach(([typeId, type]) => {
-        addSearchEntry(
-            entries,
-            type.name,
-            getSearchSectionLabel("magic"),
-            [type.summary, type.description, type.focus, type.traits, type.principles, type.applications, type.limitations],
-            `#magic/type/${encodeURIComponent(typeId)}`,
-            null,
-            ["Виды магии"]
-        );
-    });
-
-    addSearchEntry(
-        entries,
-        worldBubble.name,
-        getSearchSectionLabel("worlds"),
-        [worldBubble.summary, worldBubble.description],
-        "#worlds",
-        null,
-        ["Карта"]
-    );
-
-    Object.entries(worlds).forEach(([worldId, world]) => {
-        addSearchEntry(
-            entries,
-            world.name,
-            getSearchSectionLabel("worlds"),
-            [world.description, world.summary],
-            `#worlds/world/${encodeURIComponent(worldId)}`,
-            null,
-            [worldBubble.name]
-        );
-    });
-
-    Object.entries(dimensions).forEach(([dimensionId, dimension]) => {
-        addSearchEntry(
-            entries,
-            dimension.name,
-            getSearchSectionLabel("worlds"),
-            [dimension.description, dimension.summary, dimension.notes],
-            `#worlds/dimension/${encodeURIComponent(dimensionId)}`,
-            null,
-            ["Измерения"]
-        );
-    });
+    [
+        godsSearchEntries,
+        racesSearchEntries,
+        peoplesSearchEntries,
+        churchSearchEntries,
+        ordersSearchEntries,
+        magicSearchEntries,
+        worldsSearchEntries
+    ].forEach(collect => collect(add));
 
     return entries;
 }
@@ -476,7 +258,7 @@ async function loadMagicArticleSearchTexts() {
     magic.foundations.forEach(topic => {
         if (topic.contentFile) {
             sources.push({
-                route: `#magic/foundation/${encodeURIComponent(topic.id)}`,
+                route: ROUTES.magicFoundation(topic.id),
                 file: topic.contentFile
             });
         }
@@ -485,7 +267,7 @@ async function loadMagicArticleSearchTexts() {
     Object.entries(magic.types).forEach(([typeId, type]) => {
         if (type.contentFile) {
             sources.push({
-                route: `#magic/type/${encodeURIComponent(typeId)}`,
+                route: ROUTES.magicType(typeId),
                 file: type.contentFile
             });
         }

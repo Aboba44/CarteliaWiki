@@ -26,10 +26,10 @@ function showGod(god) {
     const category = pantheon?.categories[data.category];
 
     setBreadcrumbs([
-        { label: "Боги", route: `#gods/${pantheonId}` },
+        { label: "Боги", route: ROUTES.godPantheon(pantheonId) },
         ...(category ? [{
             label: category.name,
-            route: `#gods/${pantheonId}/category/${data.category}`
+            route: ROUTES.godCategory(pantheonId, data.category)
         }] : []),
         { label: data.name || god }
     ]);
@@ -61,7 +61,7 @@ function renderGods(pantheonId = currentGodPantheon) {
     currentGodPantheon = pantheonId;
 
     setBreadcrumbs([
-        { label: "Боги", route: "#gods" },
+        { label: "Боги", route: ROUTES.gods() },
         { label: pantheon.name }
     ]);
 
@@ -321,7 +321,7 @@ function showGods(pantheonId = "indigenous", addHistory = true) {
     currentGodPantheon = pantheonId;
     closeFactionMenu();
 
-    const route = `#gods/${pantheonId}`;
+    const route = ROUTES.godPantheon(pantheonId);
     if (addHistory && window.location.hash !== route) {
         setWikiRoute(route);
     }
@@ -341,12 +341,12 @@ function openGodPage(god) {
         showGods(pantheonId);
     }
 
-    setWikiRoute(`#gods/${pantheonId}/god/${encodeURIComponent(god)}`);
+    setWikiRoute(ROUTES.god(pantheonId, god));
     showGod(god);
 }
 
 function handleGodRoute() {
-    const parts = window.location.hash.slice(1).split("/");
+    const { parts } = parseRoute();
     if (parts[0] !== "gods") return false;
 
     let pantheonId = parts[1] || "indigenous";
@@ -381,7 +381,7 @@ function handleGodRoute() {
     if (viewType === "category" && godPantheons[pantheonId].categories[itemId]) {
         const category = godPantheons[pantheonId].categories[itemId];
         setBreadcrumbs([
-            { label: "Боги", route: `#gods/${pantheonId}` },
+            { label: "Боги", route: ROUTES.godPantheon(pantheonId) },
             { label: category.name }
         ]);
         document.getElementById(`god-category-${itemId}`)?.scrollIntoView({ block: "start" });
@@ -401,3 +401,33 @@ function handleGodRoute() {
     return true;
 }
 
+// Поисковый индекс: боги, их пантеоны и категории.
+function godsSearchEntries(add) {
+    Object.entries(godPantheons).forEach(([pantheonId, pantheon]) => {
+        add({ title: pantheon.name, section: "gods", route: ROUTES.godPantheon(pantheonId) });
+
+        Object.entries(pantheon.categories).forEach(([categoryId, category]) => {
+            add({
+                title: category.name,
+                section: "gods",
+                content: [category.definition],
+                route: ROUTES.godCategory(pantheonId, categoryId),
+                hierarchy: [pantheon.name]
+            });
+        });
+    });
+
+    Object.entries(gods).forEach(([godId, god]) => {
+        const pantheonId = god.pantheon || "indigenous";
+        const pantheon = godPantheons[pantheonId];
+        const category = pantheon?.categories[god.category];
+
+        add({
+            title: god.name,
+            section: "gods",
+            content: [god.title, god.description],
+            route: ROUTES.god(pantheonId, godId),
+            hierarchy: [pantheon?.name, category?.name]
+        });
+    });
+}

@@ -40,16 +40,12 @@ function showSection(section, setRootRoute = false, syncGodRoute = true, syncRou
 
     currentSection = section;
     if (setRootRoute || sectionChanged) {
-        setBreadcrumbs(section === "belonging"
-            ? [
-                { label: "Расы", route: "#races" },
-                { label: "Принадлежность" }
-            ]
-            : [{ label: getSectionLabel(section) }]);
+        const definition = WIKI_SECTIONS[section];
+        setBreadcrumbs(definition?.breadcrumbs ? definition.breadcrumbs() : [{ label: getSectionLabel(section) }]);
     }
 
     if (setRootRoute && syncRoute) {
-        setWikiRoute(`#${section}`);
+        setWikiRoute(ROUTES.section(section));
     }
 
     sections.forEach(function (item) {
@@ -63,9 +59,7 @@ function showSection(section, setRootRoute = false, syncGodRoute = true, syncRou
         selected.classList.add("section-enter");
     }
     updateActiveNav(section);
-    if (section === "gods") {
-        renderGods();
-    }
+    WIKI_SECTIONS[section]?.onShow?.();
 }
 
 function closeFactionMenu() {
@@ -127,8 +121,7 @@ function handleWikiRoute(force = false) {
     if (!force && hash === lastResolvedHash) return;
     lastResolvedHash = hash;
 
-    const parts = hash.replace(/^#/, "").split("/").filter(Boolean);
-    const section = parts[0] === "races" ? "belonging" : (parts[0] || "home");
+    const { section, parts } = parseRoute(hash);
     if (section === "church" && parts[1] === "hierarchy") {
         showChurchHierarchy(false);
         return;
@@ -161,7 +154,7 @@ function handleWikiRoute(force = false) {
                     if (type === "topic" && /^\d+$/.test(topicId || "")) {
                         openChurchTopic(branchId, chamberId, Number(topicId), false);
                         if (detailType === "order" && detailId) {
-                            showOrder(decodeRoutePart(detailId), true, false);
+                            showOrder(detailId, true, false);
                         }
                     }
                 }
@@ -194,8 +187,8 @@ function handleWikiRoute(force = false) {
         }
     } else if (section === "orders") {
         renderOrders();
-        if (parts[1] && orders[decodeRoutePart(parts[1])]) {
-            showOrder(decodeRoutePart(parts[1]), false, false);
+        if (parts[1] && orders[parts[1]]) {
+            showOrder(parts[1], false, false);
         }
     } else if (section === "worlds") {
         const [, detailType, detailId] = parts;
@@ -224,12 +217,4 @@ function handleWikiRoute(force = false) {
         }
     }
 
-}
-
-function decodeRoutePart(value) {
-    try {
-        return decodeURIComponent(value);
-    } catch (error) {
-        return value;
-    }
 }

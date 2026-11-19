@@ -138,7 +138,7 @@ function toggleChurchBranch(branchId, button, syncRoute = true) {
         window.setTimeout(() => {
             if (!panel.classList.contains("is-open")) panel.hidden = true;
         }, 300);
-        if (syncRoute) setWikiRoute("#church");
+        if (syncRoute) setWikiRoute(ROUTES.church());
         return;
     }
 
@@ -165,7 +165,7 @@ function toggleChurchBranch(branchId, button, syncRoute = true) {
     panel.hidden = false;
     void panel.offsetHeight;
     panel.classList.add("is-open");
-    if (syncRoute) setWikiRoute(`#church/${encodeURIComponent(branchId)}`);
+    if (syncRoute) setWikiRoute(ROUTES.churchBranch(branchId));
     window.setTimeout(() => {
         if (panel.classList.contains("is-open")) {
             panel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -179,7 +179,7 @@ function showChurchBranch(branchId, syncRoute = true) {
 
     if (!branch) return;
 
-    if (syncRoute) setWikiRoute(`#church/${encodeURIComponent(branchId)}`);
+    if (syncRoute) setWikiRoute(ROUTES.churchBranch(branchId));
 
     showSection("church");
     renderChurchContent();
@@ -193,10 +193,10 @@ function showChurchBranchPage(branchId, syncRoute = true) {
     const content = document.getElementById("church-content");
     if (!branch || !content) return;
 
-    if (syncRoute) setWikiRoute(`#church/${encodeURIComponent(branchId)}/about`);
+    if (syncRoute) setWikiRoute(ROUTES.churchBranchAbout(branchId));
     showSection("church");
     setBreadcrumbs([
-        { label: "Церковь", route: "#church" },
+        { label: "Церковь", route: ROUTES.church() },
         { label: branch.name }
     ]);
 
@@ -235,10 +235,10 @@ function showChurchChamber(branchId, chamberId, syncRoute = true) {
 
     if (!chamber) return;
 
-    if (syncRoute) setWikiRoute(`#church/${encodeURIComponent(branchId)}/${encodeURIComponent(chamberId)}`);
+    if (syncRoute) setWikiRoute(ROUTES.churchChamber(branchId, chamberId));
     setBreadcrumbs([
         { label: "Церковь" },
-        { label: branch.name, route: `#church/${encodeURIComponent(branchId)}/about` },
+        { label: branch.name, route: ROUTES.churchBranchAbout(branchId) },
         { label: chamber.name }
     ]);
 
@@ -280,9 +280,9 @@ function setChurchBreadcrumbs(branchId, chamberId, topicName, currentName, topic
 
     setBreadcrumbs([
         { label: "Церковь" },
-        { label: branch.name, route: `#church/${encodeURIComponent(branchId)}/about` },
-        { label: chamber.name, route: `#church/${encodeURIComponent(branchId)}/${encodeURIComponent(chamberId)}` },
-        { label: topicName, ...(currentName ? { route: `#church/${encodeURIComponent(branchId)}/${encodeURIComponent(chamberId)}/topic/${topicIndex}` } : {}) },
+        { label: branch.name, route: ROUTES.churchBranchAbout(branchId) },
+        { label: chamber.name, route: ROUTES.churchChamber(branchId, chamberId) },
+        { label: topicName, ...(currentName ? { route: ROUTES.churchTopic(branchId, chamberId, topicIndex) } : {}) },
         ...(currentName ? [{ label: currentName }] : [])
     ]);
 }
@@ -321,7 +321,7 @@ function openChurchTopic(branchId, chamberId, topicIndex, syncRoute = true) {
     if (!branch || !chamber || !topic) return;
 
     const renderId = ++churchArticleRenderId;
-    if (syncRoute) setWikiRoute(`#church/${encodeURIComponent(branchId)}/${encodeURIComponent(chamberId)}/topic/${topicIndex}`);
+    if (syncRoute) setWikiRoute(ROUTES.churchTopic(branchId, chamberId, topicIndex));
     setChurchBreadcrumbs(branchId, chamberId, topic.name, null, Number(topicIndex));
 
     if (topic.type === "orders") {
@@ -359,5 +359,37 @@ function openChurchTopic(branchId, chamberId, topicIndex, syncRoute = true) {
         const paragraph = document.createElement("p");
         paragraph.textContent = text;
         body.appendChild(paragraph);
+    });
+}
+
+// Поисковый индекс: ветви, палаты и темы Церкви.
+function churchSearchEntries(add) {
+    Object.entries(church.branches).forEach(([branchId, branch]) => {
+        add({
+            title: branch.name,
+            section: "church",
+            content: [branch.description],
+            route: ROUTES.churchBranchAbout(branchId)
+        });
+
+        Object.entries(branch.chambers).forEach(([chamberId, chamber]) => {
+            add({
+                title: chamber.name,
+                section: "church",
+                content: [chamber.description],
+                route: ROUTES.churchChamber(branchId, chamberId),
+                hierarchy: [branch.name]
+            });
+
+            (chamber.topics || []).forEach((topic, topicIndex) => {
+                add({
+                    title: topic.name,
+                    section: "church",
+                    content: [topic.description],
+                    route: ROUTES.churchTopic(branchId, chamberId, topicIndex),
+                    hierarchy: [branch.name, chamber.name]
+                });
+            });
+        });
     });
 }

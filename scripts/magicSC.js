@@ -73,7 +73,7 @@ function getMagicFoundationChain() {
 function renderMagicFoundationSpine() {
     return getMagicFoundationChain().map((topic, index) => `
         <li class="magic-spine-item">
-            <a class="magic-spine-link" href="#magic/foundation/${encodeURIComponent(topic.id)}">
+            <a class="magic-spine-link" href="${ROUTES.magicFoundation(topic.id)}">
                 <span class="magic-spine-marker" aria-hidden="true">${magicRoman(index + 1)}</span>
                 <span class="magic-spine-text">
                     <span class="magic-spine-title">${escapeHtml(topic.title)}</span>
@@ -89,7 +89,7 @@ function renderMagicFoundationSpine() {
 
 function renderMagicSchoolCards() {
     return Object.entries(magic.types).map(([typeId, type]) => `
-        <a class="magic-school-card" href="#magic/type/${encodeURIComponent(typeId)}">
+        <a class="magic-school-card" href="${ROUTES.magicType(typeId)}">
             <span class="magic-school-sigil" aria-hidden="true">${renderMagicSigil(type.sigil)}</span>
             <span class="magic-school-name">${escapeHtml(type.name)}</span>
             ${magicHasText(type.summary)
@@ -270,10 +270,10 @@ function showMagicFoundation(topicId, syncRoute = true) {
 
     if (!topic || !getMagicContainer()) return;
 
-    if (syncRoute) setWikiRoute(`#magic/foundation/${encodeURIComponent(topicId)}`);
+    if (syncRoute) setWikiRoute(ROUTES.magicFoundation(topicId));
     setBreadcrumbs([
-        { label: "Магия", route: "#magic" },
-        { label: "Основы", route: "#magic" },
+        { label: "Магия", route: ROUTES.magic() },
+        { label: "Основы", route: ROUTES.magic() },
         { label: topic.title }
     ]);
 
@@ -295,10 +295,10 @@ function showMagicType(typeId, syncRoute = true) {
 
     if (!type || !getMagicContainer()) return;
 
-    if (syncRoute) setWikiRoute(`#magic/type/${encodeURIComponent(typeId)}`);
+    if (syncRoute) setWikiRoute(ROUTES.magicType(typeId));
     setBreadcrumbs([
-        { label: "Магия", route: "#magic" },
-        { label: "Виды магии", route: "#magic" },
+        { label: "Магия", route: ROUTES.magic() },
+        { label: "Виды магии", route: ROUTES.magic() },
         { label: type.name }
     ]);
 
@@ -313,5 +313,28 @@ function showMagicType(typeId, syncRoute = true) {
         sigil: type.sigil || "circle",
         contentFile: type.contentFile || "",
         fallbackHtml: fallback || `<p class="page-empty">Статья пока не написана.</p>`
+    });
+}
+
+// Поисковый индекс: основы и школы магии.
+function magicSearchEntries(add) {
+    magic.foundations.forEach(topic => {
+        add({
+            title: topic.title,
+            section: "magic",
+            content: [topic.description, topic.summary],
+            route: ROUTES.magicFoundation(topic.id),
+            hierarchy: ["Основы"]
+        });
+    });
+
+    Object.entries(magic.types).forEach(([typeId, type]) => {
+        add({
+            title: type.name,
+            section: "magic",
+            content: [type.summary, type.description, type.focus, type.traits, type.principles, type.applications, type.limitations],
+            route: ROUTES.magicType(typeId),
+            hierarchy: ["Виды магии"]
+        });
     });
 }

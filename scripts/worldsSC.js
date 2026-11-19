@@ -219,9 +219,9 @@ function showWorld(worldId, syncRoute = true) {
 
     if (!content || !world) return;
 
-    if (syncRoute) setWikiRoute(`#worlds/world/${encodeURIComponent(worldId)}`);
+    if (syncRoute) setWikiRoute(ROUTES.world(worldId));
     setBreadcrumbs([
-        { label: "Миры", route: "#worlds" },
+        { label: "Миры", route: ROUTES.worlds() },
         { label: world.name }
     ]);
 
@@ -268,10 +268,10 @@ function showDimension(dimensionId, syncRoute = true) {
 
     if (!content || !dimension) return;
 
-    if (syncRoute) setWikiRoute(`#worlds/dimension/${encodeURIComponent(dimensionId)}`);
+    if (syncRoute) setWikiRoute(ROUTES.dimension(dimensionId));
     setBreadcrumbs([
-        { label: "Миры", route: "#worlds" },
-        { label: "Пространственные явления", route: "#worlds" },
+        { label: "Миры", route: ROUTES.worlds() },
+        { label: "Пространственные явления", route: ROUTES.worlds() },
         { label: dimension.name }
     ]);
 
@@ -295,4 +295,35 @@ function showDimension(dimensionId, syncRoute = true) {
             ? `<div class="wiki-article">${bodyParts.join("")}</div>`
             : (isPlaceholderText(dimension.summary) ? `<p class="page-empty">${PLACEHOLDER_TEXT}</p>` : "")
     );
+}
+
+// Поисковый индекс: карта Пузыря Бигель, миры и пространственные явления.
+function worldsSearchEntries(add) {
+    add({
+        title: worldBubble.name,
+        section: "worlds",
+        content: [worldBubble.summary, worldBubble.description],
+        route: ROUTES.worlds(),
+        hierarchy: ["Карта"]
+    });
+
+    Object.entries(worlds).forEach(([worldId, world]) => {
+        add({
+            title: world.name,
+            section: "worlds",
+            content: [world.description, world.summary],
+            route: ROUTES.world(worldId),
+            hierarchy: [worldBubble.name]
+        });
+    });
+
+    Object.entries(dimensions).forEach(([dimensionId, dimension]) => {
+        add({
+            title: dimension.name,
+            section: "worlds",
+            content: [dimension.description, dimension.summary, dimension.notes],
+            route: ROUTES.dimension(dimensionId),
+            hierarchy: ["Измерения"]
+        });
+    });
 }

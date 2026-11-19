@@ -13,6 +13,12 @@
 
 ## Записи
 
+## 2026-11-19 — Маршруты, поиск и реестр разделов вынесены в общие модули
+
+Формат адресов теперь задаётся только в `scripts/routes.js`: построители `ROUTES.*` и разбор `parseRoute()` заменили ручные строки `#system/...` в рендерах, хлебных крошках и поиске. Подписи разделов переехали в реестр `scripts/sections.js` (`WIKI_SECTIONS`), который также хранит хлебные крошки и хук `onShow`, вызываемый из `showSection`. Поисковый индекс собирается из коллекторов систем: каждый `*SC.js` в конце описывает свои записи функцией `*SearchEntries(add)`, а `buildSearchIndex` только обходит их. Поведение не изменилось: индекс до и после рефакторинга совпал по 112 записям, 10 контрольных поисковых запросов дали одинаковую выдачу, 13 маршрутов отрисовались без ошибок консоли.
+
+Файлы: `scripts/routes.js`, `scripts/sections.js`, `scripts/navigation.js`, `scripts/common.js`, `scripts/search.js`, `scripts/godsSC.js`, `scripts/racesSC.js`, `scripts/peoplesSC.js`, `scripts/churchSC.js`, `scripts/ordersSC.js`, `scripts/magicSC.js`, `scripts/worldsSC.js`, `scripts/churchHierarchySC.js`, `index.html`, `CHANGES.md`.
+
 ## 2026-11-19 — Проверка данных и убранные дубли
 
 Добавлен `tools/check.js` — проверка инвариантов без зависимостей: ссылки рас на принадлежности, категории и народы, ссылки орденов и узлов схемы власти, цепочка `parent` у основ магии, существование всех `contentFile` и карт, а также совпадение скриптов и секций в `index.html`. Запуск: `node tools/check.js`, при ошибке код возврата 1. Заодно убраны дубли: `escapeChurchHierarchyText` удалён в пользу общего `escapeHtml`, а текст заглушки вынесен в константу `PLACEHOLDER_TEXT`. Поведение сайта не изменилось; проверено `node --check` для всех скриптов, прогоном `tools/check.js` и намеренно испорченной копией данных.

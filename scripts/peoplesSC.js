@@ -8,15 +8,17 @@ function getRaceRoute(raceId, categoryId) {
     const race = races[raceId];
     if (!race) return "";
 
-    return `#belonging/${encodeURIComponent(race.belonging)}/${encodeURIComponent(categoryId)}/${encodeURIComponent(raceId)}`;
+    return ROUTES.race(race.belonging, categoryId, raceId);
 }
 
 function getPeoplesRoute(raceId, categoryId, peopleCategoryId, peopleId) {
-    const base = `${getRaceRoute(raceId, categoryId)}/peoples`;
-    if (!peopleCategoryId) return base;
+    const race = races[raceId];
+    if (!race) return "";
+    if (!peopleCategoryId) return ROUTES.racePeoples(race.belonging, categoryId, raceId);
 
-    const categoryRoute = `${base}/${encodeURIComponent(peopleCategoryId)}`;
-    return peopleId ? `${categoryRoute}/${encodeURIComponent(peopleId)}` : categoryRoute;
+    return peopleId
+        ? ROUTES.people(race.belonging, categoryId, raceId, peopleCategoryId, peopleId)
+        : ROUTES.peopleCategory(race.belonging, categoryId, raceId, peopleCategoryId);
 }
 
 function getRaceContext(raceId, categoryId) {
@@ -92,10 +94,10 @@ function showPeople(raceId, categoryId, peopleCategoryId, peopleId, syncRoute = 
 
     if (syncRoute) setWikiRoute(getPeoplesRoute(raceId, categoryId, peopleCategoryId, peopleId));
     setBreadcrumbs([
-        { label: "Расы", route: "#races" },
-        { label: "Принадлежность", route: "#belonging" },
-        { label: context.belonging.name, route: `#belonging/${encodeURIComponent(context.race.belonging)}` },
-        { label: context.category.name, route: `#belonging/${encodeURIComponent(context.race.belonging)}/${encodeURIComponent(categoryId)}` },
+        { label: "Расы", route: ROUTES.section("races") },
+        { label: "Принадлежность", route: ROUTES.section("belonging") },
+        { label: context.belonging.name, route: ROUTES.belonging(context.race.belonging) },
+        { label: context.category.name, route: ROUTES.belongingCategory(context.race.belonging, categoryId) },
         { label: context.race.name, route: getRaceRoute(raceId, categoryId) },
         { label: peopleCategory.name, route: getPeoplesRoute(raceId, categoryId, peopleCategoryId) },
         { label: people.name }
@@ -110,4 +112,43 @@ function showPeople(raceId, categoryId, peopleCategoryId, peopleId, syncRoute = 
             )}
         </article>
     `;
+}
+
+// Поисковый индекс: группы народов, их категории и народы.
+function peoplesSearchEntries(add) {
+    Object.entries(races).forEach(([raceId, race]) => {
+        if (!race.peoples || !peoples[race.peoples]) return;
+
+        const group = peoples[race.peoples];
+        const belonging = raceBelongings[race.belonging];
+        const categoryId = getRaceSearchLocations().get(raceId)?.categoryId || "sentient";
+
+        add({
+            title: group.name,
+            section: "races",
+            content: [group.description],
+            route: ROUTES.race(race.belonging, categoryId, raceId),
+            hierarchy: [belonging?.name, race.name, "Народы"]
+        });
+
+        Object.entries(group.categories || {}).forEach(([peopleCategoryId, peopleCategory]) => {
+            add({
+                title: peopleCategory.name,
+                section: "races",
+                content: [peopleCategory.description],
+                route: ROUTES.peopleCategory(race.belonging, categoryId, raceId, peopleCategoryId),
+                hierarchy: [group.name, race.name]
+            });
+
+            Object.entries(peopleCategory.entries || {}).forEach(([peopleId, people]) => {
+                add({
+                    title: people.name,
+                    section: "races",
+                    content: [people.description],
+                    route: ROUTES.people(race.belonging, categoryId, raceId, peopleCategoryId, peopleId),
+                    hierarchy: [peopleCategory.name, group.name]
+                });
+            });
+        });
+    });
 }

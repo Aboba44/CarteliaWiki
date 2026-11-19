@@ -62,14 +62,16 @@ function showOrder(orderId, fromChurchContext = false, syncRoute = true) {
     if (!order || !content) return;
 
     if (isChurchContext) {
-        const match = window.location.hash.match(/^#church\/([^/]+)\/([^/]+)\/topic\/(\d+)/);
-        if (match) {
-            const [, branchId, chamberId, topicIndex] = match;
-            const topic = church.branches[branchId]?.chambers[chamberId]?.topics[Number(topicIndex)];
-            if (topic) {
-                if (syncRoute) setWikiRoute(`${match[0]}/order/${encodeURIComponent(orderId)}`);
-                setChurchBreadcrumbs(branchId, chamberId, topic.name, order.name, Number(topicIndex));
-            }
+        const { section, parts } = parseRoute();
+        const topicIndex = Number(parts[4]);
+        const topic = section === "church" && parts[3] === "topic" && Number.isInteger(topicIndex)
+            ? church.branches[parts[1]]?.chambers[parts[2]]?.topics[topicIndex]
+            : null;
+
+        if (topic) {
+            const [, branchId, chamberId] = parts;
+            if (syncRoute) setWikiRoute(ROUTES.churchTopicOrder(branchId, chamberId, topicIndex, orderId));
+            setChurchBreadcrumbs(branchId, chamberId, topic.name, order.name, topicIndex);
         }
 
         const hasDescription = order.description && !isPlaceholderText(order.description);
@@ -83,9 +85,9 @@ function showOrder(orderId, fromChurchContext = false, syncRoute = true) {
         return;
     }
 
-    if (syncRoute) setWikiRoute(`#orders/${encodeURIComponent(orderId)}`);
+    if (syncRoute) setWikiRoute(ROUTES.order(orderId));
     setBreadcrumbs([
-        { label: "Святые ордена", route: "#orders" },
+        { label: "Святые ордена", route: ROUTES.orders() },
         { label: order.name }
     ]);
 
@@ -97,4 +99,21 @@ function showOrder(orderId, fromChurchContext = false, syncRoute = true) {
         hasDescription ? order.description : "",
         hasDescription ? "" : `<p class="page-empty">${PLACEHOLDER_TEXT}</p>`
     );
+}
+
+// Поисковый индекс: святые ордена.
+function ordersSearchEntries(add) {
+    const churchOrdersRoute = getChurchOrdersTopicRoute();
+
+    Object.entries(orders).forEach(([orderId, order]) => {
+        add({
+            title: order.name,
+            section: "church",
+            content: [order.description],
+            route: churchOrdersRoute
+                ? `${churchOrdersRoute}/order/${encodeRoutePart(orderId)}`
+                : ROUTES.order(orderId),
+            hierarchy: [church.branches[order.branch]?.name || order.branch, getSearchSectionLabel("orders")]
+        });
+    });
 }
