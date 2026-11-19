@@ -245,7 +245,7 @@ function showWorld(worldId, syncRoute = true) {
     if (hasDescription) {
         bodyParts.push(`<div class="wiki-article"><p>${escapeHtml(world.description)}</p></div>`);
     } else {
-        bodyParts.push(`<p class="page-empty">Описание пока не добавлено.</p>`);
+        bodyParts.push(`<p class="page-empty">${PLACEHOLDER_TEXT}</p>`);
     }
 
     if (world.map) {
@@ -293,6 +293,6 @@ function showDimension(dimensionId, syncRoute = true) {
         dimension.summary,
         bodyParts.length
             ? `<div class="wiki-article">${bodyParts.join("")}</div>`
-            : (isPlaceholderText(dimension.summary) ? `<p class="page-empty">Описание пока не добавлено.</p>` : "")
+            : (isPlaceholderText(dimension.summary) ? `<p class="page-empty">${PLACEHOLDER_TEXT}</p>` : "")
     );
 }

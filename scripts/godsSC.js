@@ -45,7 +45,7 @@ function showGod(god) {
         `<div class="god-page">
             <div class="god-page-copy">
                 <h3>Описание</h3>
-                <p>${escapeHtml(data.description || "Описание пока не добавлено.")}</p>
+                <p>${escapeHtml(data.description || PLACEHOLDER_TEXT)}</p>
             </div>
             <div class="god-image">${imageHtml}</div>
         </div>`
@@ -222,7 +222,7 @@ function renderGods(pantheonId = currentGodPantheon) {
 
             const description = document.createElement("span");
             description.className = "god-button-description";
-            const fullDescription = data.description || "Описание пока не добавлено.";
+            const fullDescription = data.description || PLACEHOLDER_TEXT;
             description.textContent = fullDescription.length > 118
                 ? `${fullDescription.slice(0, 115).trimEnd()}...`
                 : fullDescription;

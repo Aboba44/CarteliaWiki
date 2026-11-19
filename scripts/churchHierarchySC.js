@@ -1,14 +1,4 @@
 // Строит схему церковных должностей и управляет её перемещением и масштабом.
-function escapeChurchHierarchyText(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        "\"": "&quot;",
-        "'": "&#39;"
-    })[character]);
-}
-
 function getChurchHierarchyNodeTitle(node) {
     if (node.title) return node.title;
 
@@ -158,9 +148,9 @@ function renderChurchHierarchyOrganization(organization) {
             class="church-hierarchy-organization church-hierarchy-organization--${organization.kind}"
             style="left: ${organization.x}px; top: ${organization.y}px; width: ${organization.width}px; height: ${organization.height}px;"
             role="group"
-            aria-label="Организация: ${escapeChurchHierarchyText(organization.name)}"
+            aria-label="Организация: ${escapeHtml(organization.name)}"
         >
-            <span class="church-hierarchy-organization-title">${escapeChurchHierarchyText(organization.name)}</span>
+            <span class="church-hierarchy-organization-title">${escapeHtml(organization.name)}</span>
         </div>
     `;
 }
@@ -172,7 +162,7 @@ function renderChurchHierarchyPosition(entry) {
     if (branchId && !branch) throw new Error(`Не найдена ветвь Церкви: ${branchId}.`);
 
     const title = getChurchHierarchyNodeTitle(node);
-    const description = node.description || "Описание пока не добавлено.";
+    const description = node.description || PLACEHOLDER_TEXT;
     const tooltipId = `church-hierarchy-description-${entry.id}`;
     const classNames = [
         "church-hierarchy-position",
@@ -190,12 +180,12 @@ function renderChurchHierarchyPosition(entry) {
             style="left: ${entry.x}px; top: ${entry.y}px; width: ${entry.width}px; height: ${entry.height}px;"
             role="group"
             tabindex="0"
-            aria-label="${escapeChurchHierarchyText(title)}"
+            aria-label="${escapeHtml(title)}"
             aria-describedby="${tooltipId}"
         >
-            <span class="church-hierarchy-position-title">${escapeChurchHierarchyText(title)}</span>
-            ${node.kind === "archbishop" ? `<small>${escapeChurchHierarchyText(branch.name)}</small>` : ""}
-            <span class="church-hierarchy-tooltip" id="${tooltipId}" role="tooltip">${escapeChurchHierarchyText(description)}</span>
+            <span class="church-hierarchy-position-title">${escapeHtml(title)}</span>
+            ${node.kind === "archbishop" ? `<small>${escapeHtml(branch.name)}</small>` : ""}
+            <span class="church-hierarchy-tooltip" id="${tooltipId}" role="tooltip">${escapeHtml(description)}</span>
         </div>
     `;
 }

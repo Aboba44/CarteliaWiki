@@ -106,7 +106,7 @@ function showPeople(raceId, categoryId, peopleCategoryId, peopleId, syncRoute = 
             ${renderPageHeader(
                 `${context.belonging.name} · ${context.category.name} · ${peopleCategory.name}`,
                 people.name,
-                people.description || "Описание пока не добавлено."
+                people.description || PLACEHOLDER_TEXT
             )}
         </article>
     `;

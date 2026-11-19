@@ -78,7 +78,7 @@ function showOrder(orderId, fromChurchContext = false, syncRoute = true) {
             "Церковь · Святые ордена",
             order.name,
             hasDescription ? order.description : "",
-            hasDescription ? "" : `<p class="page-empty">Описание пока не добавлено.</p>`
+            hasDescription ? "" : `<p class="page-empty">${PLACEHOLDER_TEXT}</p>`
         );
         return;
     }
@@ -95,6 +95,6 @@ function showOrder(orderId, fromChurchContext = false, syncRoute = true) {
         "Церковь · Святые ордена",
         order.name,
         hasDescription ? order.description : "",
-        hasDescription ? "" : `<p class="page-empty">Описание пока не добавлено.</p>`
+        hasDescription ? "" : `<p class="page-empty">${PLACEHOLDER_TEXT}</p>`
     );
 }

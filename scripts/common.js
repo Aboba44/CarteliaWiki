@@ -98,6 +98,9 @@ function isPlaceholderText(value) {
     return /^(описание пока не добавлено|определение еще не добавлено|категория пока не проработана|здесь будет( подробное)? описание.*)$/.test(normalized);
 }
 
+// Единый текст заглушки: используется рендерами вместо копий строки в каждом файле.
+const PLACEHOLDER_TEXT = "Описание пока не добавлено.";
+
 function renderPageHeader(eyebrow, title, lead) {
     // Единый заголовок страницы раздела: надзаголовок, крупный h1 и лид.
     const hasLead = lead && !isPlaceholderText(lead);
