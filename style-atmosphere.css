@@ -35,11 +35,7 @@
    ========================= */
 
 .main-column {
-    background-color: #0e1014;
-    background-image:
-        radial-gradient(1100px 720px at 84% -12%, rgb(99 166 199 / 9%), transparent 58%),
-        radial-gradient(900px 640px at 4% 110%, rgb(200 167 107 / 7%), transparent 60%),
-        linear-gradient(160deg, #16181d 0%, #0e1014 55%, #0a0c0f 100%);
+    background: transparent;
 }
 
 .content {
@@ -52,7 +48,11 @@
 }
 
 .app {
-    background: #08090c;
+    background-color: #0e1014;
+    background-image:
+        radial-gradient(1100px 720px at 84% -12%, rgb(99 166 199 / 9%), transparent 58%),
+        radial-gradient(900px 640px at 4% 110%, rgb(200 167 107 / 7%), transparent 60%),
+        linear-gradient(160deg, #16181d 0%, #0e1014 55%, #0a0c0f 100%);
 }
 
 .topbar {
