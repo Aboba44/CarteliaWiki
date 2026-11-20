@@ -11,6 +11,8 @@
     --shadow-deep: 0 30px 80px rgb(0 0 0 / 55%);
     --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
     --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    --shell-panel: #111319;
+    --topbar-height: 50px;
 }
 
 /* У каждого раздела свой оттенок — он ведёт надзаголовок и линии. */
@@ -32,20 +34,29 @@
    ОБОЛОЧКА
    ========================= */
 
-.content {
-    border-top-left-radius: 22px;
+.main-column {
     background-color: #0e1014;
     background-image:
         radial-gradient(1100px 720px at 84% -12%, rgb(99 166 199 / 9%), transparent 58%),
         radial-gradient(900px 640px at 4% 110%, rgb(200 167 107 / 7%), transparent 60%),
         linear-gradient(160deg, #16181d 0%, #0e1014 55%, #0a0c0f 100%);
+}
+
+.content {
+    border-top-left-radius: 22px;
+    background-color: transparent;
+    background-image: none;
     box-shadow:
         inset 1px 0 0 rgb(255 255 255 / 3%),
         inset 0 1px 0 rgb(255 255 255 / 3%);
 }
 
+.app {
+    background: #08090c;
+}
+
 .topbar {
-    background-color: rgb(12 14 18 / 72%);
+    background-color: rgb(15 17 22 / 92%);
     background-image: none;
     border-bottom: 1px solid var(--line-soft);
     backdrop-filter: blur(18px);
@@ -53,16 +64,46 @@
 }
 
 .sidebar {
-    border-right: 1px solid rgb(255 255 255 / 4%);
+    border: 1px solid rgb(255 255 255 / 5%);
+    border-radius: 18px;
+    background-color: var(--shell-panel);
     background-image:
         radial-gradient(380px 280px at 50% -4%, rgb(200 167 107 / 12%), transparent 70%),
-        linear-gradient(180deg, rgb(18 19 23 / 92%), rgb(10 11 14 / 96%)),
-        var(--texture-image);
-    background-size: auto, auto, var(--texture-size);
+        linear-gradient(180deg, #15171d 0%, #0c0e12 100%);
+    box-shadow:
+        0 30px 70px rgb(0 0 0 / 35%),
+        inset 0 1px 0 rgb(255 255 255 / 4%);
 }
 
 .sidebar h1 img {
     filter: drop-shadow(0 0 20px rgb(120 160 210 / 22%));
+}
+
+.sidebar nav {
+    padding: 0 2px;
+}
+
+.sidebar nav > button,
+.menu-dropdown > button {
+    width: calc(100% - 8px);
+    margin: 0 4px;
+    border-radius: 11px;
+}
+
+.sidebar nav > button::before,
+.menu-dropdown > button::before {
+    left: 6px;
+}
+
+.dropdown-content button {
+    width: calc(100% - 8px);
+    margin: 2px 4px;
+    border-radius: 8px;
+}
+
+.language-switcher,
+.language-button {
+    border-radius: 999px;
 }
 
 .sidebar nav button.is-active,
@@ -351,12 +392,62 @@
 }
 
 /* =========================
+   ПЛАВАЮЩАЯ РАМКА
+   ========================= */
+
+@media (min-width: 701px) {
+    .sidebar {
+        position: sticky;
+        top: 10px;
+        align-self: flex-start;
+        width: 190px;
+        height: calc(100vh - 20px);
+        margin: 10px;
+        padding: 18px 10px;
+        overflow-y: auto;
+    }
+
+    .content {
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    .app.is-home #home {
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    .topbar {
+        position: fixed;
+        top: 10px;
+        right: 18px;
+        left: auto;
+        z-index: 60;
+        width: fit-content;
+        min-height: 40px;
+        margin: 0;
+        padding: 0 8px;
+        border: 1px solid var(--line-gold);
+        border-radius: 999px;
+        background-color: rgb(17 19 25 / 88%);
+        box-shadow:
+            0 18px 44px rgb(0 0 0 / 35%),
+            inset 0 1px 0 rgb(255 255 255 / 5%);
+    }
+}
+
+/* =========================
    УЗКИЕ ЭКРАНЫ
    ========================= */
 
 @media (max-width: 700px) {
     .content {
         border-top-left-radius: 18px;
+    }
+
+    .topbar {
+        border-radius: 0 0 14px 14px;
+        box-shadow: 0 12px 30px rgb(0 0 0 / 28%);
     }
 
     .breadcrumbs {
