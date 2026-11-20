@@ -25,12 +25,12 @@
     <aside class="sidebar">
 
         <h1>
-            <a href="#home" onclick="showSection('home', true); return false;">
+            <a href="#home" onclick="showSection('home', true); closeNav(); return false;">
                 <img src="images/Other/KARTELIA.png" alt="Картелия">
             </a>
         </h1>
 
-        <nav>
+        <nav id="site-nav">
 
             <div class="menu-dropdown">
                 <button
@@ -146,10 +146,42 @@
 
     </aside>
 
+    <button
+        type="button"
+        class="nav-backdrop"
+        tabindex="-1"
+        aria-label="Закрыть меню"
+        data-i18n-aria="controls.closeMenu"
+        onclick="closeNav(true)"
+    ></button>
+
 
     <div class="main-column">
 
         <header class="topbar" aria-label="Верхняя панель">
+            <button
+                id="nav-toggle"
+                class="nav-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="site-nav"
+                aria-label="Меню"
+                data-i18n-aria="controls.menu"
+                onclick="toggleNav()"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M4 7h16M4 12h16M4 17h16"></path>
+                </svg>
+            </button>
+
+            <a
+                class="mobile-brand"
+                href="#home"
+                onclick="showSection('home', true); closeNav(); return false;"
+            >
+                <img src="images/Other/KARTELIA.png" alt="Картелия">
+            </a>
+
             <div
                 class="language-switcher"
                 role="group"
@@ -236,7 +268,7 @@
                 <h2 data-i18n="home.title">Добро пожаловать в Мир Картелии</h2>
 
                 <p class="home-subtitle" data-i18n="home.subtitle">
-                    Хранилище знаний о мире: боги, Церковь, магия, расы, миры и измерения.
+                    Хранилище знаний о мире: боги, Церковь, магия, расы и миры.
                 </p>
 
                 <div class="home-actions">
@@ -478,7 +510,6 @@
 <script src="data/orders.js"></script>
 <script src="data/churchHierarchy.js"></script>
 <script src="data/worlds.js"></script>
-<script src="data/dimensions.js"></script>
 <script src="data/i18n.js"></script>
 <script src="data/changelog.js"></script>
 <!-- Общие функции и затем логика разделов; порядок важен из-за обычных script-тегов. -->

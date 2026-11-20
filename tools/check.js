@@ -44,7 +44,7 @@ for (const relative of dataFiles) {
 let data;
 try {
     data = vm.runInContext(`({
-        races, raceBelongings, peoples, church, orders, magic, worlds, dimensions,
+        races, raceBelongings, peoples, church, orders, magic, worlds,
         gods, godPantheons, worldBubble, churchHierarchy
     })`, context);
 } catch (error) {
@@ -139,13 +139,10 @@ if (data) {
         if (type.contentFile && !exists(type.contentFile)) fail(`data/magic.js: школа "${typeId}" — нет файла ${type.contentFile}`);
     }
 
-    // Миры и измерения.
+    // Миры.
     for (const [worldId, world] of Object.entries(data.worlds)) {
         if (!world.name) fail(`data/worlds.js: мир "${worldId}" без name`);
         if (world.map && !exists(world.map)) fail(`data/worlds.js: мир "${worldId}" — нет карты ${world.map}`);
-    }
-    for (const [dimensionId, dimension] of Object.entries(data.dimensions)) {
-        if (!dimension.name) fail(`data/dimensions.js: измерение "${dimensionId}" без name`);
     }
 
     // Боги: пантеон и категория.

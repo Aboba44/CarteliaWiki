@@ -21,7 +21,9 @@ const i18n = {
             interfaceLanguage: "Язык интерфейса",
             englishUnavailable: "Перевод на английский пока недоступен",
             search: "Поиск",
-            prankButton: "Не нажимать"
+            prankButton: "Не нажимать",
+            menu: "Меню",
+            closeMenu: "Закрыть меню"
         },
         search: {
             inputLabel: "Поиск по Cartelia Wiki",
@@ -33,7 +35,7 @@ const i18n = {
         },
         home: {
             title: "Добро пожаловать в Мир Картелии",
-            subtitle: "Хранилище знаний о мире: боги, Церковь, магия, расы, миры и измерения.",
+            subtitle: "Хранилище знаний о мире: боги, Церковь, магия, расы и миры.",
             randomArticle: "Открыть случайную статью",
             changelog: {
                 title: "Журнал изменений",
@@ -83,7 +85,9 @@ const i18n = {
             interfaceLanguage: "Interface language",
             englishUnavailable: "English translation is not available yet",
             search: "Search",
-            prankButton: "Do not press"
+            prankButton: "Do not press",
+            menu: "Menu",
+            closeMenu: "Close menu"
         },
         search: {
             inputLabel: "Search Cartelia Wiki",
@@ -95,7 +99,7 @@ const i18n = {
         },
         home: {
             title: "Welcome to the World of Cartelia",
-            subtitle: "A repository of the world's lore: gods, the Church, magic, races, worlds and dimensions.",
+            subtitle: "A repository of the world's lore: gods, the Church, magic, races and worlds.",
             randomArticle: "Open a random article",
             changelog: {
                 title: "Changelog",

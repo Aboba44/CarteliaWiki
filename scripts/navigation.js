@@ -1,6 +1,50 @@
 // Общая навигация: переключение секций, меню и восстановление страниц по URL-хешу.
 let currentSection = "home";
 
+/* =========================
+   МОБИЛЬНОЕ МЕНЮ
+   ========================= */
+
+const MOBILE_NAV_QUERY = "(max-width: 700px)";
+
+function isMobileNavLayout() {
+    return window.matchMedia(MOBILE_NAV_QUERY).matches;
+}
+
+function isNavOpen() {
+    return Boolean(document.querySelector(".app")?.classList.contains("is-nav-open"));
+}
+
+function setNavOpen(isOpen, restoreFocus = false) {
+    // На широких экранах меню живёт в колонке, поэтому состояние сбрасывается.
+    const app = document.querySelector(".app");
+    const toggle = document.getElementById("nav-toggle");
+    if (!app) return;
+
+    const shouldOpen = Boolean(isOpen) && isMobileNavLayout();
+
+    app.classList.toggle("is-nav-open", shouldOpen);
+    document.body.classList.toggle("is-nav-open", shouldOpen);
+    toggle?.setAttribute("aria-expanded", String(shouldOpen));
+
+    if (shouldOpen) {
+        const firstItem = document.querySelector("#site-nav button, #site-nav a");
+        window.requestAnimationFrame(function () {
+            firstItem?.focus();
+        });
+    } else if (restoreFocus && isMobileNavLayout()) {
+        toggle?.focus();
+    }
+}
+
+function toggleNav() {
+    setNavOpen(!isNavOpen());
+}
+
+function closeNav(restoreFocus = false) {
+    setNavOpen(false, restoreFocus);
+}
+
 function updateActiveNav(section) {
     document.querySelectorAll(".sidebar nav [data-nav-section]").forEach(function (element) {
         const isActive = element.dataset.navSection
@@ -93,6 +137,7 @@ function toggleFactionMenu(event) {
 
 document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") {
+        if (isNavOpen()) closeNav(true);
         closeFactionMenu();
     }
 });
@@ -107,6 +152,22 @@ document.addEventListener("click", function (event) {
     if (event.target.closest?.(".dropdown-content button")) {
         closeFactionMenu();
     }
+});
+
+document.getElementById("site-nav")?.addEventListener("click", function (event) {
+    if (!isMobileNavLayout()) return;
+
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    // Переключатели выпадающих подменю оставляют панель открытой.
+    if (button.matches(".menu-dropdown > button")) return;
+
+    closeNav(true);
+});
+
+window.matchMedia(MOBILE_NAV_QUERY).addEventListener("change", function (event) {
+    if (!event.matches) setNavOpen(false);
 });
 
 
@@ -196,8 +257,6 @@ function handleWikiRoute(force = false) {
 
         if (detailType === "world" && worlds[decodedDetailId]) {
             showWorld(decodedDetailId, false);
-        } else if (detailType === "dimension" && dimensions[decodedDetailId]) {
-            showDimension(decodedDetailId, false);
         } else {
             renderWorlds();
         }

@@ -1,5 +1,5 @@
 // Раздел «Миры»: интерактивная карта Пузыря Бигель и страницы пространств.
-// Всё содержимое рисуется в #worlds-content; данные — data/worlds.js и data/dimensions.js.
+// Всё содержимое рисуется в #worlds-content; данные — data/worlds.js.
 
 const WORLD_KIND_LABELS = {
     elder: "Измерение старших богов",
@@ -129,10 +129,6 @@ function renderWorldsBubble() {
                 <span class="worlds-bubble-status-name">${escapeHtml(worldBubble.name)}</span>
                 <span class="worlds-bubble-status-meta">${escapeHtml(worldBubble.summary)}</span>
             </div>
-            <div class="worlds-legend" aria-hidden="true">
-                <span class="worlds-legend-item"><i class="worlds-legend-dot worlds-legend-dot--inside"></i>Внутри пузыря</span>
-                <span class="worlds-legend-item"><i class="worlds-legend-dot worlds-legend-dot--outside"></i>За пределами</span>
-            </div>
         </div>
     `;
 }
@@ -192,6 +188,30 @@ function initWorldsBubble(container) {
     }
 }
 
+function renderWorldsList() {
+    // Список строится из данных: мир без координат на карте всё равно попадёт сюда.
+    const cards = renderWikiCards(Object.entries(worlds), ([worldId, world]) => {
+        const kindLabel = worldKindLabel(world);
+        const hasSummary = world.summary &&
+            !isPlaceholderText(world.summary) &&
+            world.summary.replace(/[.!]+$/, "").trim() !== kindLabel;
+
+        return `
+            <button
+                class="wiki-card worlds-card"
+                type="button"
+                onclick="showWorld('${worldId}')"
+            >
+                <span class="wiki-card-meta">${escapeHtml(kindLabel)}</span>
+                <h2>${escapeHtml(world.name)}</h2>
+                ${hasSummary ? `<p>${escapeHtml(world.summary)}</p>` : ""}
+            </button>
+        `;
+    });
+
+    return renderWikiSection("Пространства", cards);
+}
+
 function renderWorlds() {
     const content = getWorldsContainer();
     if (!content) return;
@@ -202,7 +222,7 @@ function renderWorlds() {
         "Пузырь Бигель",
         "Миры",
         worldBubble.summary,
-        renderWorldsBubble()
+        renderWorldsBubble() + renderWorldsList()
     );
 
     initWorldsBubble(content);
@@ -229,9 +249,11 @@ function showWorld(worldId, syncRoute = true) {
     const hasDescription = world.description && !isPlaceholderText(world.description);
     const hasSummary = world.summary && !isPlaceholderText(world.summary);
     const owner = world.ownerGod && gods[world.ownerGod] ? gods[world.ownerGod].name : null;
-    const zoneBadge = world.zone === "outside"
-        ? `<span class="worlds-zone-badge worlds-zone-badge--outside">За пределами пузыря</span>`
-        : `<span class="worlds-zone-badge worlds-zone-badge--inside">Внутри пузыря</span>`;
+    const zoneLabel = world.zone === "outside" ? "За пределами пузыря" : "Внутри пузыря";
+    // У чужеродных наростов тип мира совпадает с подписью зоны — второй бейдж не нужен.
+    const zoneBadge = zoneLabel === kindLabel
+        ? ""
+        : `<span class="worlds-zone-badge worlds-zone-badge--${world.zone === "outside" ? "outside" : "inside"}">${zoneLabel}</span>`;
 
     const bodyParts = [];
     bodyParts.push(`
@@ -257,47 +279,71 @@ function showWorld(worldId, syncRoute = true) {
         `);
     }
 
+    if (world.view3d) {
+        bodyParts.push(`
+            <div class="worlds-scene-cta">
+                <button
+                    class="worlds-scene-button"
+                    type="button"
+                    onclick="openWorldScene('${world.view3d}', '${escapeHtml(world.name)}')"
+                >
+                    Смотреть в 3D
+                </button>
+                <span class="worlds-scene-note">Сцена загружается только после нажатия.</span>
+            </div>
+        `);
+    }
+
     const lead = hasSummary && world.summary !== world.description ? world.summary : "";
 
     content.innerHTML = renderWikiPage("Миры", world.name, lead, bodyParts.join(""));
 }
 
-function showDimension(dimensionId, syncRoute = true) {
-    const content = getWorldsContainer();
-    const dimension = dimensions[dimensionId];
+// Трёхмерная сцена открывается поверх страницы отдельным кадром: пока кнопку
+// не нажали, ни three.js, ни геометрия не скачиваются.
+function openWorldScene(islandId, title) {
+    const existing = document.querySelector(".worlds-scene");
+    if (existing) existing.remove();
 
-    if (!content || !dimension) return;
+    const overlay = document.createElement("div");
+    overlay.className = "worlds-scene";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", `${title || "Пространство"} — трёхмерная сцена`);
+    overlay.innerHTML = `
+        <button class="worlds-scene-close" type="button">Закрыть</button>
+        <iframe
+            class="worlds-scene-frame"
+            src="pages/island3d.html?island=${encodeURIComponent(islandId)}"
+            title="${escapeHtml(title || "Пространство")} — трёхмерная сцена"
+        ></iframe>
+    `;
 
-    if (syncRoute) setWikiRoute(ROUTES.dimension(dimensionId));
-    setBreadcrumbs([
-        { label: "Миры", route: ROUTES.worlds() },
-        { label: "Пространственные явления", route: ROUTES.worlds() },
-        { label: dimension.name }
-    ]);
+    const trigger = document.activeElement;
 
-    const notes = (dimension.notes || []).filter(note => !isPlaceholderText(note));
-    const hasDescription = dimension.description && !isPlaceholderText(dimension.description);
-    const bodyParts = [];
-
-    if (hasDescription) {
-        bodyParts.push(`<p>${escapeHtml(dimension.description)}</p>`);
+    function closeScene() {
+        document.removeEventListener("keydown", onKeydown);
+        document.body.classList.remove("is-scene-open");
+        overlay.remove();
+        if (trigger && typeof trigger.focus === "function") trigger.focus();
     }
 
-    if (notes.length) {
-        bodyParts.push(`<ul>${notes.map(note => `<li>${escapeHtml(note)}</li>`).join("")}</ul>`);
+    function onKeydown(event) {
+        if (event.key === "Escape") closeScene();
     }
 
-    content.innerHTML = renderWikiPage(
-        "Миры · Пространственные явления",
-        dimension.name,
-        dimension.summary,
-        bodyParts.length
-            ? `<div class="wiki-article">${bodyParts.join("")}</div>`
-            : (isPlaceholderText(dimension.summary) ? `<p class="page-empty">${PLACEHOLDER_TEXT}</p>` : "")
-    );
+    overlay.querySelector(".worlds-scene-close").addEventListener("click", closeScene);
+    overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) closeScene();
+    });
+    document.addEventListener("keydown", onKeydown);
+
+    document.body.appendChild(overlay);
+    document.body.classList.add("is-scene-open");
+    overlay.querySelector(".worlds-scene-close").focus();
 }
 
-// Поисковый индекс: карта Пузыря Бигель, миры и пространственные явления.
+// Поисковый индекс: карта Пузыря Бигель и миры.
 function worldsSearchEntries(add) {
     add({
         title: worldBubble.name,
@@ -314,16 +360,6 @@ function worldsSearchEntries(add) {
             content: [world.description, world.summary],
             route: ROUTES.world(worldId),
             hierarchy: [worldBubble.name]
-        });
-    });
-
-    Object.entries(dimensions).forEach(([dimensionId, dimension]) => {
-        add({
-            title: dimension.name,
-            section: "worlds",
-            content: [dimension.description, dimension.summary, dimension.notes],
-            route: ROUTES.dimension(dimensionId),
-            hierarchy: ["Измерения"]
         });
     });
 }

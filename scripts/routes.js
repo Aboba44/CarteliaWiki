@@ -69,8 +69,7 @@ const ROUTES = {
     magicType: typeId => `#magic/type/${encodeRoutePart(typeId)}`,
 
     worlds: () => "#worlds",
-    world: worldId => `#worlds/world/${encodeRoutePart(worldId)}`,
-    dimension: dimensionId => `#worlds/dimension/${encodeRoutePart(dimensionId)}`
+    world: worldId => `#worlds/world/${encodeRoutePart(worldId)}`
 };
 
 function getChurchOrdersTopicRoute() {

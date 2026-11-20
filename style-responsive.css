@@ -1,4 +1,16 @@
 /* Переопределения компоновки для узких экранов. */
+
+/* Элементы мобильной шапки скрыты на широких экранах. */
+.nav-toggle,
+.mobile-brand,
+.nav-backdrop {
+    display: none;
+}
+
+body.is-nav-open {
+    overflow: hidden;
+}
+
 @media (max-width: 700px) {
     .app {
         flex-direction: column;
@@ -8,42 +20,134 @@
         width: 100%;
     }
 
-    .sidebar {
-        width: 100%;
+    /* Одна строка шапки: меню, логотип, язык, поиск, кнопка-розыгрыш. */
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        gap: 6px;
+        min-height: 52px;
+        padding: 0 10px;
         border-bottom: 1px solid var(--border);
-        padding: 6px 12px;
+    }
+
+    .nav-toggle {
+        display: inline-flex;
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        color: var(--text-primary);
+        background: transparent;
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .nav-toggle svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+    }
+
+    .nav-toggle:focus-visible {
+        outline: 2px solid var(--text-muted);
+        outline-offset: 2px;
+    }
+
+    .mobile-brand {
+        display: flex;
+        flex: 1 1 auto;
+        min-width: 0;
+        justify-content: center;
+    }
+
+    .mobile-brand img {
+        display: block;
+        width: min(100%, 132px);
+        height: auto;
+    }
+
+    /* Меню уезжает в панель слева. */
+    .sidebar {
+        position: fixed;
+        z-index: 60;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(86vw, 330px);
+        padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-right: 1px solid var(--border);
+        border-bottom: 0;
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform 0.28s ease, visibility 0s linear 0.28s;
+    }
+
+    .app.is-nav-open .sidebar {
+        transform: none;
+        visibility: visible;
+        transition: transform 0.28s ease, visibility 0s;
     }
 
     .sidebar h1 {
-        margin: 0;
+        margin: 0 0 14px;
         font-size: 24px;
     }
 
+    .sidebar h1 img {
+        width: min(100%, 150px);
+    }
+
     .sidebar nav {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 5px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
     }
 
     .sidebar button {
-        padding: 10px 8px;
-        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 10px;
+        font-size: 15px;
     }
 
     .menu-dropdown {
         position: static;
-        grid-column: 1 / -1;
+    }
+
+    .nav-backdrop {
+        position: fixed;
+        z-index: 50;
+        inset: 0;
+        display: block;
+        padding: 0;
+        background: rgb(0 0 0 / 58%);
+        border: 0;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+        cursor: pointer;
+    }
+
+    .app.is-nav-open .nav-backdrop {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.25s ease, visibility 0s;
     }
 
     .content {
         min-height: 0;
         padding: var(--content-top-gutter) var(--mobile-gutter) 32px;
         border-top-left-radius: 0;
-    }
-
-    .topbar {
-        min-height: var(--topbar-height);
-        padding: 0 12px;
     }
 
     .search-panel {
