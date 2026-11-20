@@ -34,8 +34,10 @@ const i18n = {
             resultCount: "Найдено: {count}"
         },
         home: {
-            title: "Добро пожаловать в Мир Картелии",
+            eyebrow: "Добро пожаловать",
+            title: "Мир Картелии",
             subtitle: "Хранилище знаний о мире: боги, Церковь, магия, расы и миры.",
+            openWorlds: "Смотреть Миры",
             randomArticle: "Открыть случайную статью",
             changelog: {
                 title: "Журнал изменений",
@@ -98,8 +100,10 @@ const i18n = {
             resultCount: "Found: {count}"
         },
         home: {
-            title: "Welcome to the World of Cartelia",
+            eyebrow: "Welcome",
+            title: "The World of Cartelia",
             subtitle: "A repository of the world's lore: gods, the Church, magic, races and worlds.",
+            openWorlds: "Explore the Worlds",
             randomArticle: "Open a random article",
             changelog: {
                 title: "Changelog",

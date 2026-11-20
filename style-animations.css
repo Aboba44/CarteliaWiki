@@ -14,7 +14,6 @@
 
 @keyframes nav-item-enter {
     from {
-        opacity: 0;
         transform: translateY(-10px);
     }
 }
@@ -252,7 +251,6 @@
 
 @keyframes home-title-enter {
     from {
-        opacity: 0;
         transform: translateY(12px);
         letter-spacing: 0.12em;
     }
@@ -260,7 +258,6 @@
 
 @keyframes home-subtitle-enter {
     from {
-        opacity: 0;
         transform: translateY(8px);
     }
 }

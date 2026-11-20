@@ -134,7 +134,7 @@
         width = rect.width;
         height = rect.height;
 
-        const ratio = window.devicePixelRatio || 1;
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.max(1, Math.round(width * ratio));
         canvas.height = Math.max(1, Math.round(height * ratio));
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -813,9 +813,10 @@
         toggle.textContent = t(toggle.dataset.i18n);
     }
 
-    let isCollapsed = false;
+    let isCollapsed = true;
     try {
-        isCollapsed = localStorage.getItem(storageKey) === "true";
+        const stored = localStorage.getItem(storageKey);
+        if (stored !== null) isCollapsed = stored === "true";
     } catch (error) {
         console.error("Could not read changelog visibility preference:", error);
     }
@@ -830,5 +831,80 @@
         } catch (error) {
             console.error("Could not save changelog visibility preference:", error);
         }
+    });
+})();
+
+/* =========================
+   ГЛАВНАЯ — ВРАТА РАЗДЕЛОВ
+   ========================= */
+
+(function () {
+    "use strict";
+
+    const container = document.getElementById("home-portals");
+    if (!container || typeof gods === "undefined") return;
+
+    const count = value => Object.keys(value || {}).length;
+    const branches = count(church.branches);
+    const magicSchools = count(magic.types);
+    const portals = [
+        {
+            id: "gods",
+            label: "Боги",
+            meta: `${count(gods)} ${pluralizeRu(count(gods), "запись", "записи", "записей")}`,
+            run: function () { showGods(); }
+        },
+        {
+            id: "worlds",
+            label: "Миры",
+            meta: `${count(worlds)} ${pluralizeRu(count(worlds), "пространство", "пространства", "пространств")}`,
+            run: showWorlds
+        },
+        {
+            id: "church",
+            label: "Церковь",
+            meta: `${branches} ${pluralizeRu(branches, "ветвь", "ветви", "ветвей")}`,
+            run: showChurch
+        },
+        {
+            id: "magic",
+            label: "Магия",
+            meta: `${magicSchools} ${pluralizeRu(magicSchools, "школа", "школы", "школ")}`,
+            run: showMagic
+        },
+        {
+            id: "belonging",
+            label: "Расы",
+            meta: `${count(races)} ${pluralizeRu(count(races), "раса", "расы", "рас")}`,
+            run: showRaces
+        }
+    ];
+
+    portals.forEach(function (portal, index) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "home-portal";
+        button.dataset.portal = portal.id;
+
+        const number = document.createElement("span");
+        number.className = "home-portal-index";
+        number.textContent = String(index + 1).padStart(2, "0");
+
+        const label = document.createElement("span");
+        label.className = "home-portal-label";
+        label.textContent = portal.label;
+
+        const meta = document.createElement("span");
+        meta.className = "home-portal-meta";
+        meta.textContent = portal.meta;
+
+        const arrow = document.createElement("span");
+        arrow.className = "home-portal-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "→";
+
+        button.append(number, label, meta, arrow);
+        button.addEventListener("click", portal.run);
+        container.appendChild(button);
     });
 })();

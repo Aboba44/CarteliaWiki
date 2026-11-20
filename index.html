@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="style-church-hierarchy.css">
     <link rel="stylesheet" href="style-worlds.css">
     <link rel="stylesheet" href="style-magic.css">
+    <link rel="stylesheet" href="style-atmosphere.css">
+    <link rel="stylesheet" href="style-home.css">
 </head>
 
 <body>
@@ -263,9 +265,18 @@
 
         <section id="home">
             <canvas id="home-sky" aria-hidden="true"></canvas>
+            <div class="home-veil" aria-hidden="true"></div>
+
+            <div class="home-astrolabe" aria-hidden="true">
+                <span class="home-astrolabe-ring home-astrolabe-ring--outer"></span>
+                <span class="home-astrolabe-ring home-astrolabe-ring--middle"></span>
+                <span class="home-astrolabe-ring home-astrolabe-ring--inner"></span>
+                <span class="home-astrolabe-core"></span>
+            </div>
 
             <div class="home-content">
-                <h2 data-i18n="home.title">Добро пожаловать в Мир Картелии</h2>
+                <p class="home-eyebrow" data-i18n="home.eyebrow">Добро пожаловать</p>
+                <h2 class="home-title" data-i18n="home.title">Мир Картелии</h2>
 
                 <p class="home-subtitle" data-i18n="home.subtitle">
                     Хранилище знаний о мире: боги, Церковь, магия, расы и миры.
@@ -273,14 +284,25 @@
 
                 <div class="home-actions">
                     <button
-                        class="home-random-button"
+                        class="home-primary"
                         type="button"
                         onclick="openRandomArticle()"
                     >
                         <span aria-hidden="true">✦</span>
                         <span data-i18n="home.randomArticle">Открыть случайную статью</span>
                     </button>
+
+                    <button
+                        class="home-secondary"
+                        type="button"
+                        onclick="showWorlds()"
+                    >
+                        <span data-i18n="home.openWorlds">Смотреть Миры</span>
+                        <span aria-hidden="true">→</span>
+                    </button>
                 </div>
+
+                <div id="home-portals" class="home-portals" aria-label="Разделы вики"></div>
 
                 <div class="home-changelog">
                     <button
@@ -288,10 +310,10 @@
                         class="home-changelog-toggle"
                         type="button"
                         hidden
-                        aria-expanded="true"
+                        aria-expanded="false"
                         aria-controls="home-changelog-panel"
-                        data-i18n="home.changelog.hide"
-                    >Скрыть журнал</button>
+                        data-i18n="home.changelog.show"
+                    >Показать журнал</button>
                     <div
                         id="home-changelog-panel"
                         class="home-changelog-panel"
@@ -308,14 +330,6 @@
                             </p>
                         </div>
                     </div>
-                </div>
-
-                <div class="home-ornament" aria-hidden="true">
-                    <span class="home-ornament-line"></span>
-                    <span class="home-ornament-diamond"></span>
-                    <span class="home-ornament-diamond home-ornament-diamond-main"></span>
-                    <span class="home-ornament-diamond"></span>
-                    <span class="home-ornament-line"></span>
                 </div>
             </div>
         </section>
@@ -531,6 +545,7 @@
 <script src="scripts/app.js"></script>
 <script src="scripts/ambientSky.js"></script>
 <script src="home.js"></script>
+<script src="scripts/motion.js"></script>
 
 </body>
 </html>

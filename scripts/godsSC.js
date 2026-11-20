@@ -199,7 +199,7 @@ function renderGods(pantheonId = currentGodPantheon) {
                 image.className = "god-button-image";
                 image.src = data.image;
                 image.alt = "";
-                image.loading = "lazy";
+                image.loading = "eager";
                 image.decoding = "async";
                 button.appendChild(image);
             } else {
@@ -207,6 +207,12 @@ function renderGods(pantheonId = currentGodPantheon) {
                 imagePlaceholder.className = "god-button-image-placeholder";
                 imagePlaceholder.setAttribute("aria-hidden", "true");
                 button.appendChild(imagePlaceholder);
+
+                const monogram = document.createElement("span");
+                monogram.className = "god-button-monogram";
+                monogram.setAttribute("aria-hidden", "true");
+                monogram.textContent = (data.name || key).trim().charAt(0).toUpperCase();
+                button.appendChild(monogram);
             }
 
             const overlay = document.createElement("span");

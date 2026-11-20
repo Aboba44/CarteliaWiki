@@ -1,0 +1,404 @@
+/* Атмосферный слой: глубина, свет и движение поверх базовых стилей.
+   Загружается последним, поэтому мягко переопределяет оформление,
+   но не трогает данные и разметку. */
+
+:root {
+    --surface-glass: rgb(17 20 26 / 62%);
+    --surface-glass-strong: rgb(12 15 20 / 88%);
+    --line-soft: rgb(255 255 255 / 7%);
+    --line-gold: rgb(200 167 107 / 18%);
+    --line-gold-strong: rgb(230 201 136 / 48%);
+    --shadow-deep: 0 30px 80px rgb(0 0 0 / 55%);
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* У каждого раздела свой оттенок — он ведёт надзаголовок и линии. */
+
+#home { --section-accent: 230 201 136; }
+#gods { --section-accent: 230 201 136; }
+#worlds { --section-accent: 99 166 199; }
+#church { --section-accent: 200 167 107; }
+#belonging { --section-accent: 174 192 210; }
+#magic { --section-accent: 150 130 220; }
+#orders { --section-accent: 230 201 136; }
+
+::selection {
+    background: rgb(200 167 107 / 32%);
+    color: #fff;
+}
+
+/* =========================
+   ОБОЛОЧКА
+   ========================= */
+
+.content {
+    border-top-left-radius: 22px;
+    background-color: #0e1014;
+    background-image:
+        radial-gradient(1100px 720px at 84% -12%, rgb(99 166 199 / 9%), transparent 58%),
+        radial-gradient(900px 640px at 4% 110%, rgb(200 167 107 / 7%), transparent 60%),
+        linear-gradient(160deg, #16181d 0%, #0e1014 55%, #0a0c0f 100%);
+    box-shadow:
+        inset 1px 0 0 rgb(255 255 255 / 3%),
+        inset 0 1px 0 rgb(255 255 255 / 3%);
+}
+
+.topbar {
+    background-color: rgb(12 14 18 / 72%);
+    background-image: none;
+    border-bottom: 1px solid var(--line-soft);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.sidebar {
+    border-right: 1px solid rgb(255 255 255 / 4%);
+    background-image:
+        radial-gradient(380px 280px at 50% -4%, rgb(200 167 107 / 12%), transparent 70%),
+        linear-gradient(180deg, rgb(18 19 23 / 92%), rgb(10 11 14 / 96%)),
+        var(--texture-image);
+    background-size: auto, auto, var(--texture-size);
+}
+
+.sidebar h1 img {
+    filter: drop-shadow(0 0 20px rgb(120 160 210 / 22%));
+}
+
+.sidebar nav button.is-active,
+.sidebar nav button.is-active:hover {
+    color: var(--accent-strong);
+    background: linear-gradient(90deg, rgb(230 201 136 / 14%), rgb(230 201 136 / 3%));
+    box-shadow: inset 0 0 26px rgb(230 201 136 / 6%);
+}
+
+.sidebar nav > button::before,
+.menu-dropdown > button::before {
+    background: var(--accent-strong);
+    box-shadow: 0 0 12px rgb(230 201 136 / 55%);
+}
+
+.sidebar nav button:not(.is-active):hover {
+    color: #f1f4f8;
+    background-color: rgb(230 201 136 / 7%);
+}
+
+/* =========================
+   ЗАГОЛОВКИ И КРОШКИ
+   ========================= */
+
+.breadcrumbs {
+    color: rgb(var(--section-accent, 200 167 107));
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.breadcrumbs a,
+.breadcrumb-current {
+    color: rgb(var(--section-accent, 200 167 107) / 92%);
+}
+
+.page-eyebrow {
+    color: rgb(var(--section-accent, 200 167 107));
+    text-shadow: 0 0 22px rgb(var(--section-accent, 200 167 107) / 32%);
+}
+
+.page-title {
+    background: linear-gradient(180deg, #fff9ea 0%, #efdcb0 46%, #c9a96e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 16px 40px rgb(0 0 0 / 38%));
+}
+
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+    .page-title {
+        color: var(--text-primary);
+        background: none;
+        -webkit-text-fill-color: currentColor;
+    }
+}
+
+.page-title::before {
+    background: rgb(var(--section-accent, 200 167 107));
+    box-shadow: 0 0 16px rgb(var(--section-accent, 200 167 107) / 55%);
+}
+
+.page-title::after {
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgb(var(--section-accent, 200 167 107) / 85%) 25%,
+        rgb(var(--section-accent, 200 167 107) / 85%) 75%,
+        transparent
+    );
+}
+
+.page-lead {
+    color: #c6d1de;
+}
+
+.wiki-section-title {
+    text-shadow: 0 0 30px rgb(230 201 136 / 12%);
+}
+
+/* =========================
+   КАРТОЧКИ
+   ========================= */
+
+.content .wiki-card:not(.church-branch-card):not(.church-chamber-card):not(.races-belonging-card) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-color: var(--line-gold);
+    box-shadow: 0 18px 44px rgb(0 0 0 / 26%);
+    transition:
+        transform 0.35s var(--ease-out),
+        border-color 0.35s ease,
+        box-shadow 0.35s ease,
+        background-color 0.35s ease;
+}
+
+.content .wiki-card:not(.church-branch-card):not(.church-chamber-card):not(.races-belonging-card)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: radial-gradient(
+        340px circle at var(--mx, 50%) var(--my, 0%),
+        rgb(230 201 136 / 16%),
+        transparent 62%
+    );
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+}
+
+.content .wiki-card:not(.church-branch-card):not(.church-chamber-card):not(.races-belonging-card) > * {
+    position: relative;
+    z-index: 1;
+}
+
+.content .wiki-card:not(.church-branch-card):not(.church-chamber-card):not(.races-belonging-card):hover,
+.content .wiki-card:not(.church-branch-card):not(.church-chamber-card):not(.races-belonging-card):focus-visible {
+    transform: translateY(-6px);
+    border-color: var(--line-gold-strong);
+    box-shadow:
+        0 30px 70px rgb(0 0 0 / 48%),
+        0 0 0 1px rgb(230 201 136 / 10%);
+}
+
+.content .wiki-card:hover::before,
+.content .wiki-card:focus-visible::before {
+    opacity: 1;
+}
+
+.content .god-button {
+    border-color: var(--line-gold);
+    box-shadow: 0 20px 50px rgb(0 0 0 / 32%);
+    overflow: hidden;
+}
+
+.content .god-button:hover {
+    border-color: var(--line-gold-strong);
+    box-shadow: 0 28px 66px rgb(0 0 0 / 48%);
+}
+
+.god-button-image {
+    transition: transform 0.7s var(--ease-out), filter 0.4s ease;
+}
+
+.god-button:hover .god-button-image {
+    transform: scale(1.045);
+    filter: saturate(1.06) brightness(1.02);
+}
+
+.god-button-image-placeholder {
+    background-image:
+        radial-gradient(circle at 30% 20%, rgb(200 167 107 / 14%), transparent 55%),
+        linear-gradient(160deg, #24262d, #14161b);
+}
+
+.god-button-monogram {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 54px;
+    color: rgb(230 201 136 / 14%);
+    font-family: var(--font-heading);
+    font-size: clamp(96px, 11vw, 170px);
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* =========================
+   КНОПКИ, ПОИСК, КОНТЕЙНЕРЫ
+   ========================= */
+
+.search-panel {
+    width: min(560px, calc(100vw - 32px));
+    padding: 16px;
+    background: rgb(12 15 20 / 92%);
+    border-color: var(--line-gold);
+    border-radius: 14px;
+    box-shadow: 0 40px 100px rgb(0 0 0 / 65%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
+.search-input {
+    min-height: 44px;
+    background: rgb(255 255 255 / 4%);
+    border-color: rgb(255 255 255 / 10%);
+    border-radius: 10px;
+}
+
+.search-result {
+    border-radius: 10px;
+}
+
+.search-result:hover,
+.search-result:focus-visible {
+    background: rgb(230 201 136 / 8%);
+}
+
+.search-result-title {
+    color: #f2e6c9;
+}
+
+/* =========================
+   МИРЫ И 3D
+   ========================= */
+
+.worlds-bubble-stage {
+    border-color: rgb(200 167 107 / 22%);
+    box-shadow:
+        0 40px 100px rgb(0 0 0 / 55%),
+        0 0 90px rgb(99 166 199 / 8%);
+}
+
+.worlds-bubble-status {
+    background: rgb(13 16 21 / 78%);
+    border-color: var(--line-gold);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.worlds-scene-button {
+    color: #17130b;
+    background: linear-gradient(135deg, #f2dfae 0%, #d8b878 45%, #b58c4f 100%);
+    border-color: rgb(255 244 214 / 55%);
+    box-shadow:
+        0 16px 36px rgb(200 167 107 / 20%),
+        inset 0 1px 0 rgb(255 255 255 / 45%);
+}
+
+.worlds-scene-button:hover,
+.worlds-scene-button:focus-visible {
+    color: #17130b;
+    border-color: rgb(255 244 214 / 80%);
+    box-shadow:
+        0 22px 50px rgb(200 167 107 / 30%),
+        inset 0 1px 0 rgb(255 255 255 / 55%);
+}
+
+.worlds-scene {
+    background: rgb(3 4 6 / 88%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+.worlds-scene-frame {
+    border-color: var(--line-gold);
+    box-shadow: 0 40px 120px rgb(0 0 0 / 70%);
+}
+
+.worlds-scene-close {
+    color: var(--accent-strong);
+    border-color: var(--line-gold-strong);
+    background: rgb(12 15 20 / 90%);
+}
+
+.worlds-scene-close:hover,
+.worlds-scene-close:focus-visible {
+    color: #fff;
+    border-color: var(--accent-strong);
+}
+
+/* =========================
+   ПЕРЕХОДЫ
+   ========================= */
+
+@keyframes page-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+.wiki-page,
+.church-branch-page {
+    animation: page-reveal 0.55s var(--ease-out) both;
+}
+
+.content > section.section-enter {
+    animation: section-enter 0.6s var(--ease-spring) both;
+}
+
+/* =========================
+   УЗКИЕ ЭКРАНЫ
+   ========================= */
+
+@media (max-width: 700px) {
+    .content {
+        border-top-left-radius: 18px;
+    }
+
+    .breadcrumbs {
+        font-size: 11px;
+    }
+
+    .search-panel {
+        border-radius: 12px;
+        padding: 12px;
+    }
+
+    .content .wiki-card:not(.church-branch-card):not(.church-chamber-card):not(.races-belonging-card):hover {
+        transform: none;
+    }
+}
+
+@media (hover: none) {
+    .content .wiki-card::before,
+    .content .home-portal::before {
+        display: none;
+    }
+
+    .content .wiki-card:not(.church-branch-card):not(.church-chamber-card):not(.races-belonging-card):hover,
+    .content .god-button:hover {
+        transform: none;
+    }
+
+    .god-button:hover .god-button-image {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wiki-page,
+    .church-branch-page,
+    .content > section.section-enter {
+        animation: none !important;
+    }
+
+    .content .wiki-card,
+    .god-button,
+    .god-button-image {
+        transition: none !important;
+    }
+}
