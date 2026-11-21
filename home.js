@@ -65,8 +65,6 @@
     let isInView = false;
     let isPageVisible = !document.hidden;
     let backgroundColor = [140, 140, 140];
-    let targetWorld = null;
-    let nextHuntAt = null;
     const particles = [];
     const pointer = {
         x: 0,
@@ -74,20 +72,26 @@
         active: false
     };
     const pointerGlowRadius = 170;
-    const eater = {
-        x: 0,
-        y: 0,
-        vx: 0,
-        vy: 0,
-        radius: 27,
-        targetX: 0,
-        targetY: 0,
-        mode: "rest",
-        angle: 0,
-        eatingWorld: null,
-        eatingProgress: 0,
-        spikeProgress: 0
+
+    // Этофир в кадр не входит целиком: за краем экрана лежит его туша,
+    // а внутрь вползает только кромка — огромная, рваная, с редкими щупальцами.
+    // Жатва идёт волнами: подкрался, дотянулся до мира, забрал, ушёл.
+    const reaper = {
+        phase: "dormant",       // dormant → approaching → reaching → withdrawing
+        phaseStartedAt: 0,
+        nextAt: 4,              // секунда, когда начинать следующую жатву
+        entryY: 0,              // на какой высоте кромка входит справа
+        focus: { x: 0, y: 0 },  // точка, к которой тянется кромка
+        target: null,           // мир, который сейчас забирают
+        reach: 0,               // 0 — кромка за кадром, 1 — кромка у края
+        tendril: 0,             // 0..1 — насколько выдвинулись щупальца
+        devour: 0,              // 0..1 — насколько мир уже втянут
+        seed: Math.random() * 100
     };
+
+    // Зазор между кромкой и миром: через него и тянутся щупальца,
+    // поэтому мир сначала видно, а потом он уходит в темноту.
+    const reaperGap = 150;
 
     function createStar(config, speed) {
         const angle = Math.random() * Math.PI * 2;
@@ -153,17 +157,12 @@
         });
 
         if (previousWidth > 0 && previousHeight > 0) {
-            eater.x *= width / previousWidth;
-            eater.y *= height / previousHeight;
+            reaper.focus.x *= width / previousWidth;
+            reaper.focus.y *= height / previousHeight;
         } else {
-            eater.x = width * 0.5;
-            eater.y = height * 0.45;
-            eater.targetX = eater.x;
-            eater.targetY = eater.y;
+            reaper.focus.x = width * 0.5;
+            reaper.focus.y = height * 0.45;
         }
-
-        eater.x = Math.max(eater.radius, Math.min(width - eater.radius, eater.x));
-        eater.y = Math.max(eater.radius, Math.min(height - eater.radius, eater.y));
 
         if (reducedMotion && isInView) draw(performance.now());
     }
@@ -242,26 +241,6 @@
         }
     }
 
-    function createBurst(x, y, color, count, speed) {
-        if (reducedMotion) return;
-
-        for (let i = 0; i < count; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const velocity = speed * (0.45 + Math.random() * 0.9);
-
-            particles.push({
-                x: x,
-                y: y,
-                vx: Math.cos(angle) * velocity,
-                vy: Math.sin(angle) * velocity,
-                radius: 1.5 + Math.random() * 3,
-                life: 0.55 + Math.random() * 0.7,
-                maxLife: 1.25,
-                color: color
-            });
-        }
-    }
-
     function scatterNearbyWorlds(target) {
         worlds.forEach(function (world) {
             if (world === target || !isWorldActive(world)) return;
@@ -290,8 +269,10 @@
                 x: randomPosition(margin, width),
                 y: randomPosition(margin, height)
             };
-            let nearestDistance = Math.hypot(candidate.x - eater.x, candidate.y - eater.y) -
-                world.radius - eater.radius;
+            let nearestDistance = Math.hypot(
+                candidate.x - reaper.focus.x,
+                candidate.y - reaper.focus.y
+            ) - world.radius - reaperGap;
 
             worlds.forEach(function (other) {
                 if (other === world || !isWorldActive(other)) return;
@@ -313,30 +294,126 @@
         return best;
     }
 
-    function beginHunt(now) {
-        const availableWorlds = worlds.filter(isWorldActive);
-        if (!availableWorlds.length) {
-            nextHuntAt = now + 2;
+    // Плавное ускорение и торможение: кромка не прыгает, а вползает и уползает.
+    function reaperEase(value) {
+        return value * value * (3 - 2 * value);
+    }
+
+    // Где сейчас кромка. Всё считается от текущих размеров кадра,
+    // поэтому окно можно тянуть как угодно — сцена не разъезжается.
+    // Масса входит справа узкой полосой: слева текст и плотная вуаль.
+    function reaperLayout() {
+        const focus = reaper.target && isWorldActive(reaper.target)
+            ? { x: reaper.target.x, y: reaper.target.y }
+            : reaper.focus;
+        const radius = Math.max(width, height) * 0.58;
+        const intrusion = Math.min(width * 0.18, 170);
+        const rimX = width + 40 - (intrusion + 40) * reaper.reach;
+        const rimY = reaper.entryY;
+
+        return {
+            radius: radius,
+            focus: focus,
+            outX: 1,
+            outY: 0,
+            rimX: rimX,
+            rimY: rimY,
+            centerX: rimX + radius,
+            centerY: rimY
+        };
+    }
+
+    function startReaping(now) {
+        const available = worlds.filter(isWorldActive);
+        if (!available.length) {
+            reaper.nextAt = now + 3;
             return;
         }
 
-        targetWorld = availableWorlds[Math.floor(Math.random() * availableWorlds.length)];
-        eater.mode = "hunting";
-        eater.vx = 0;
-        eater.vy = 0;
+        // Цель — мир не дальше вытянутой руки: щупальца на пол-экрана
+        // выглядят как спагетти, а не как жатва. И обязательно левее кромки:
+        // то, что уже за кромкой, зритель не увидит.
+        const intrusion = Math.min(width * 0.18, 170);
+        const rimX = width - intrusion;
+        const anchorX = width - 60;
+        const anchorY = height * 0.5;
+        const reachLimit = Math.min(width, height) * 0.62;
+        const safeX = rimX - 140;
+        const reachable = available.filter(function (world) {
+            if (world.x > safeX) return false;
+            if (world.y < height * 0.14 || world.y > height * 0.86) return false;
+            const distance = Math.hypot(world.x - anchorX, world.y - anchorY);
+            // Ближние миры не годятся: щупальцу нужно расстояние, чтобы
+            // зритель увидел, как оно тянется и тащит добычу.
+            return distance < reachLimit && distance > 120;
+        });
+
+        // Нет подходящей добычи — ждём: миры дрейфуют и сами подплывут.
+        if (!reachable.length) {
+            reaper.nextAt = now + 2.5;
+            return;
+        }
+
+        const target = reachable[Math.floor(Math.random() * reachable.length)];
+
+        reaper.target = target;
+        reaper.focus = { x: target.x, y: target.y };
+        const entryY = target.y + (Math.random() - 0.5) * height * 0.18;
+        reaper.entryY = Math.max(height * 0.16, Math.min(height * 0.84, entryY));
+        reaper.phase = "approaching";
+        reaper.phaseStartedAt = now;
+        reaper.reach = 0;
+        reaper.tendril = 0;
+        reaper.devour = 0;
+        reaper.seed = Math.random() * 100;
     }
 
-    function beginAbsorption(world, now) {
+    function beginDevouring(world, now) {
+        const layout = reaperLayout();
+
         world.state = "absorbing";
         world.stateStartedAt = now;
-        eater.mode = "eating";
-        eater.eatingWorld = world;
-        eater.eatingProgress = 0;
-        targetWorld = null;
+        world.pullX = layout.rimX + 12;
+        world.pullY = layout.rimY + (world.y - layout.rimY) * 0.25;
 
-        const color = world.config.color;
-        createBurst(world.x, world.y, color, 28, 185);
+        createDevourBurst(world.x, world.y, world.config.color, layout);
         scatterNearbyWorlds(world);
+    }
+
+    function finishDevouring(world, now) {
+        world.state = "respawning";
+        world.stateStartedAt = now;
+        world.displayX = undefined;
+        world.displayY = undefined;
+
+        reaper.target = null;
+        reaper.phase = "withdrawing";
+        reaper.phaseStartedAt = now;
+        reaper.tendril = 0;
+        reaper.devour = 0;
+    }
+
+    // Искры летят не во все стороны, а втягиваются в пасть.
+    function createDevourBurst(x, y, color, layout) {
+        if (reducedMotion) return;
+
+        const baseAngle = Math.atan2(layout.rimY - y, layout.rimX - x);
+
+        for (let i = 0; i < 24; i++) {
+            const angle = baseAngle + (Math.random() - 0.5) * 0.9;
+            const velocity = 260 + Math.random() * 380;
+
+            particles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * velocity,
+                vy: Math.sin(angle) * velocity,
+                radius: 1.2 + Math.random() * 2.6,
+                life: 0.45 + Math.random() * 0.55,
+                maxLife: 1,
+                color: color
+            });
+        }
     }
 
     function updateParticles(dt) {
@@ -356,71 +433,21 @@
         }
     }
 
-    function updateEater(dt, now) {
-        if (eater.mode === "eating") {
-            eater.eatingProgress += dt / 0.72;
+    // Сколько секунд идёт каждая фаза.
+    const reaperTiming = {
+        approaching: 6.5,
+        reaching: 1.5,
+        withdrawing: 5
+    };
 
-            if (eater.eatingProgress >= 1) {
-                const world = eater.eatingWorld;
-                world.state = "respawning";
-                world.stateStartedAt = now;
-                eater.eatingWorld = null;
-                eater.mode = "rest";
-                eater.vx = 0;
-                eater.vy = 0;
-                eater.targetX = eater.x;
-                eater.targetY = eater.y;
-                nextHuntAt = now + 4 + Math.random() * 4;
-            }
-        } else if (eater.mode === "hunting" && targetWorld) {
-            if (!isWorldActive(targetWorld)) {
-                targetWorld = null;
-                eater.mode = "wandering";
-                nextHuntAt = now + 2;
-            } else {
-                eater.targetX = targetWorld.x;
-                eater.targetY = targetWorld.y;
-                const distance = Math.hypot(targetWorld.x - eater.x, targetWorld.y - eater.y);
-
-                if (distance < eater.radius + targetWorld.radius * 0.6) {
-                    beginAbsorption(targetWorld, now);
-                }
-            }
-        } else if (nextHuntAt === null) {
-            nextHuntAt = now + 5;
-        } else if (now >= nextHuntAt) {
-            beginHunt(now);
-        }
-
-        if (eater.mode === "hunting" && targetWorld) {
-            const dx = targetWorld.x - eater.x;
-            const dy = targetWorld.y - eater.y;
-            const distance = Math.hypot(dx, dy) || 1;
-            const speed = 560;
-            eater.vx = dx / distance * speed;
-            eater.vy = dy / distance * speed;
-            eater.x += eater.vx * dt;
-            eater.y += eater.vy * dt;
-
-            const margin = eater.radius * 1.4;
-            eater.x = Math.max(margin, Math.min(width - margin, eater.x));
-            eater.y = Math.max(margin, Math.min(height - margin, eater.y));
-            eater.angle += dt * 4;
-            eater.spikeProgress = Math.min(1, eater.spikeProgress + dt * 5);
-        } else if (eater.mode === "rest") {
-            eater.vx = 0;
-            eater.vy = 0;
-            eater.spikeProgress = Math.max(0, eater.spikeProgress - dt * 2.5);
-        } else if (eater.mode === "eating") {
-            eater.spikeProgress = Math.min(1, eater.spikeProgress + dt * 3.5);
-        }
-
+    function updateReaper(dt, now) {
         worlds.forEach(function (world) {
             const elapsed = now - world.stateStartedAt;
-            if (world.state === "absorbing" && world === eater.eatingWorld) {
-                const progress = Math.min(1, eater.eatingProgress);
-                world.displayX = world.x + (eater.x - world.x) * progress;
-                world.displayY = world.y + (eater.y - world.y) * progress;
+
+            if (world.state === "absorbing") {
+                const progress = Math.min(1, reaper.devour);
+                world.displayX = world.x + (world.pullX - world.x) * progress;
+                world.displayY = world.y + (world.pullY - world.y) * progress;
             } else if (world.state === "respawning" && elapsed >= 0.9) {
                 const position = findRespawnPosition(world);
                 world.x = position.x;
@@ -435,6 +462,56 @@
                 world.state = "active";
             }
         });
+
+        if (reaper.phase === "dormant") {
+            if (now >= reaper.nextAt) startReaping(now);
+            updateParticles(dt);
+            return;
+        }
+
+        const elapsed = now - reaper.phaseStartedAt;
+        const duration = reaperTiming[reaper.phase] || 1;
+        const progress = Math.min(1, elapsed / duration);
+
+        if (reaper.phase === "approaching") {
+            reaper.reach = reaperEase(progress);
+            reaper.tendril = Math.max(0, (progress - 0.62) / 0.38) * 0.55;
+
+            if (progress >= 1) {
+                reaper.phase = "reaching";
+                reaper.phaseStartedAt = now;
+            }
+        } else if (reaper.phase === "reaching") {
+            reaper.reach = 1;
+            reaper.tendril = 0.55 + 0.45 * Math.min(1, progress / 0.3);
+
+            if (reaper.devour > 0) {
+                reaper.devour = progress;
+
+                if (progress >= 1) finishDevouring(reaper.target, now);
+            } else if (reaper.target && isWorldActive(reaper.target)) {
+                beginDevouring(reaper.target, now);
+                reaper.devour = 0.001;
+            } else {
+                // мир успел уйти из-под кромки — уходим ни с чем
+                reaper.target = null;
+                reaper.phase = "withdrawing";
+                reaper.phaseStartedAt = now;
+            }
+        } else if (reaper.phase === "withdrawing") {
+            reaper.reach = 1 - reaperEase(progress);
+            reaper.tendril = Math.max(0, 1 - progress * 2.5);
+
+            if (progress >= 1) {
+                reaper.phase = "dormant";
+                reaper.phaseStartedAt = now;
+                reaper.reach = 0;
+                reaper.tendril = 0;
+                reaper.devour = 0;
+                reaper.target = null;
+                reaper.nextAt = now + 14 + Math.random() * 12;
+            }
+        }
 
         updateParticles(dt);
     }
@@ -470,21 +547,22 @@
         }
 
         const color = config.color;
-        const absorptionProgress = star.state === "absorbing"
-            ? Math.min(1, eater.eatingProgress)
-            : 0;
         const arrivalProgress = star.state === "arriving"
             ? Math.min(1, (time - star.stateStartedAt) / 0.65)
             : 1;
         const drawX = Number.isFinite(star.displayX) ? star.displayX : star.x;
         const drawY = Number.isFinite(star.displayY) ? star.displayY : star.y;
-        const drawScale = star.state === "absorbing"
-            ? Math.max(0.02, 1 - absorptionProgress)
-            : star.state === "arriving"
-                ? 0.4 + arrivalProgress * 0.6
-                : 1;
         const worldAlpha = star.state === "arriving" ? arrivalProgress : 1;
-        const radius = star.radius * (0.85 + twinkle * 0.15) * drawScale;
+        const baseRadius = star.radius * (0.85 + twinkle * 0.15);
+
+        if (star.state === "absorbing") {
+            drawAbsorbedStar(star, drawX, drawY, baseRadius, color);
+            return;
+        }
+
+        const radius = baseRadius * (star.state === "arriving"
+            ? 0.4 + arrivalProgress * 0.6
+            : 1);
         const glow = context.createRadialGradient(
             drawX, drawY, radius * 0.35,
             drawX, drawY, radius * 3.5
@@ -520,106 +598,235 @@
         context.globalAlpha = 1;
     }
 
-    function drawEtefir() {
-        const hunting = eater.mode === "hunting" || eater.mode === "eating";
-        const radius = eater.radius;
-        const facingX = targetWorld ? targetWorld.x : eater.x + eater.vx;
-        const facingY = targetWorld ? targetWorld.y : eater.y + eater.vy;
-        const facing = Math.atan2(facingY - eater.y, facingX - eater.x);
+    // Три щупальца: тонкие, слегка враскачку, с засвеченной гранью.
+    // На чёрном фоне тёмное тело щупальца не видно — читается только грань.
+    function drawReaperTendrils(layout, reach, time) {
+        if (reach <= 0) return;
+
+        const focus = layout.focus;
+        const writhe = reducedMotion ? 0 : Math.sin(time * 1.3 + reaper.seed) * 10;
+
+        context.lineCap = "round";
+
+        for (let i = -1; i <= 1; i++) {
+            const startX = layout.rimX + 6;
+            const startY = layout.rimY + i * 48;
+            const endX = focus.x + i * 22;
+            const endY = focus.y + i * 22;
+            const dx = endX - startX;
+            const dy = endY - startY;
+            const distance = Math.hypot(dx, dy) || 1;
+            const normalX = -dy / distance;
+            const normalY = dx / distance;
+            const bow = distance * 0.14 * (i === 0 ? -1 : 1) + writhe;
+            const tipX = startX + dx * reach;
+            const tipY = startY + dy * reach;
+            const ctrlX = startX + dx * 0.5 + normalX * bow;
+            const ctrlY = startY + dy * 0.5 + normalY * bow;
+
+            // Тьму на тьме не видно: щупальце читается по свечению,
+            // как и кромка массы, — тёмное тело выдаёт только ореол.
+            context.strokeStyle = "rgba(120, 94, 166, 0.10)";
+            context.lineWidth = 10;
+            context.beginPath();
+            context.moveTo(startX, startY);
+            context.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+            context.stroke();
+
+            context.strokeStyle = "rgba(180, 154, 226, 0.42)";
+            context.lineWidth = 2.2;
+            context.beginPath();
+            context.moveTo(startX, startY);
+            context.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+            context.stroke();
+
+            context.fillStyle = "rgba(196, 170, 236, 0.5)";
+            context.beginPath();
+            context.arc(tipX, tipY, 1.8, 0, Math.PI * 2);
+            context.fill();
+        }
+
+        context.lineCap = "butt";
+    }
+
+    // Градиенты на весь экран и обводки в 40 px по огромному контуру каждый
+    // кадр — это и был лаг. Поэтому масса рисуется один раз в отдельную канву,
+    // а в кадр только переносится картинкой. Собирается она в простое страницы:
+    // сборка занимает около сотни миллисекунд, и делать её посреди жатвы нельзя.
+    const massSprite = document.createElement("canvas");
+    const massSpriteContext = massSprite.getContext("2d");
+    const massSpriteSize = 900;
+    const massSpriteRadius = 400;   // тело; по краям ещё свечение
+    const massSeed = Math.random() * 100;
+    let massSpriteReady = false;
+
+    function buildMassSprite(seed) {
+        const size = massSpriteSize;
+        const radius = massSpriteRadius;
+        const center = size / 2;
+
+        massSprite.width = size;
+        massSprite.height = size;
+        massSpriteContext.clearRect(0, 0, size, size);
+
+        // Свечение вокруг кромки: тёмное тело на тёмном фоне видно только по ней.
+        const halo = massSpriteContext.createRadialGradient(
+            center, center, radius * 0.97,
+            center, center, radius * 1.09
+        );
+        halo.addColorStop(0, "rgba(124, 98, 164, 0.14)");
+        halo.addColorStop(0.45, "rgba(110, 88, 148, 0.055)");
+        halo.addColorStop(1, "rgba(110, 88, 148, 0)");
+        massSpriteContext.fillStyle = halo;
+        massSpriteContext.beginPath();
+        massSpriteContext.arc(center, center, radius * 1.09, 0, Math.PI * 2);
+        massSpriteContext.fill();
+
+        massSpriteContext.beginPath();
+        const steps = 88;
+        for (let i = 0; i <= steps; i++) {
+            const angle = i / steps * Math.PI * 2;
+            const wobble =
+                0.055 * Math.sin(angle * 3 + seed) +
+                0.032 * Math.sin(angle * 7 - seed * 1.7) +
+                0.018 * Math.sin(angle * 13 + seed * 0.6);
+            const rim = radius * (1 + wobble);
+            const x = center + Math.cos(angle) * rim;
+            const y = center + Math.sin(angle) * rim;
+
+            if (i === 0) massSpriteContext.moveTo(x, y);
+            else massSpriteContext.lineTo(x, y);
+        }
+        massSpriteContext.closePath();
+
+        // Тело: почти чёрное в глубине, к кромке уходит в тёмно-фиолетовый.
+        const body = massSpriteContext.createRadialGradient(
+            center, center, radius * 0.2,
+            center, center, radius
+        );
+        body.addColorStop(0, "rgba(3, 3, 6, 0.99)");
+        body.addColorStop(0.75, "rgba(6, 5, 11, 0.985)");
+        body.addColorStop(0.95, "rgba(16, 12, 26, 0.97)");
+        body.addColorStop(1, "rgba(30, 22, 48, 0.95)");
+        massSpriteContext.fillStyle = body;
+        massSpriteContext.fill();
+
+        // Кромка: мягкий ореол плюс тонкая линия — иначе силуэт не читается.
+        massSpriteContext.strokeStyle = "rgba(132, 108, 176, 0.07)";
+        massSpriteContext.lineWidth = 30;
+        massSpriteContext.stroke();
+        massSpriteContext.strokeStyle = "rgba(146, 120, 190, 0.16)";
+        massSpriteContext.lineWidth = 9;
+        massSpriteContext.stroke();
+        massSpriteContext.strokeStyle = "rgba(170, 156, 206, 0.4)";
+        massSpriteContext.lineWidth = 1.4;
+        massSpriteContext.stroke();
+    }
+
+    function drawMass(centerX, centerY, radius, pulse) {
+        if (!massSpriteReady) {
+            buildMassSprite(massSeed);
+            massSpriteReady = true;
+        }
+
+        const scale = radius * (1 + pulse) / massSpriteRadius;
+        const size = massSpriteSize * scale;
+
+        context.drawImage(
+            massSprite,
+            centerX - size / 2,
+            centerY - size / 2,
+            size,
+            size
+        );
+    }
+
+    // Сборка спрайта — разовая работа на сотню миллисекунд, поэтому делаем её
+    // в простое страницы, а не в начале жатвы: иначе раз в полминуты рывок.
+    function warmUpMassSprite() {
+        if (massSpriteReady) return;
+
+        const build = function () {
+            if (massSpriteReady) return;
+            buildMassSprite(massSeed);
+            massSpriteReady = true;
+        };
+
+        if (typeof window.requestIdleCallback === "function") {
+            window.requestIdleCallback(build, { timeout: 3000 });
+        } else {
+            setTimeout(build, 800);
+        }
+    }
+
+    // Кромка Этофира: не ровный круг, а рваная масса с фиолетовым ободком.
+    // За кадром она огромная, поэтому видно только дугу — тень на полнеба.
+    function drawReaper(time) {
+        if (reaper.phase === "dormant") return;
+
+        const layout = reaperLayout();
+        const pulse = reducedMotion ? 0 : Math.sin(time * 0.6 + reaper.seed) * 0.012;
+
+        // Щупальца рисуются до массы: их корни уходят в темноту,
+        // и снаружи видна только та часть, что высунулась в пустоту.
+        drawReaperTendrils(layout, reaper.tendril, time);
+        drawMass(layout.centerX, layout.centerY, layout.radius, pulse);
+    }
+
+    // Мир, который уже взяли: его тянет к пасти, растягивает и гасит.
+    function drawAbsorbedStar(star, x, y, radius, color) {
+        const devour = Math.min(1, reaper.devour);
+        const pullX = Number.isFinite(star.pullX) ? star.pullX : x + 1;
+        const pullY = Number.isFinite(star.pullY) ? star.pullY : y;
+        const angle = Math.atan2(pullY - y, pullX - x);
+        const stretch = 1 + devour * 2.4;
+        const squeeze = Math.max(0.05, 1 - devour * 0.6);
 
         context.save();
-        context.translate(eater.x, eater.y);
-        context.rotate(facing);
+        context.translate(x, y);
+        context.rotate(angle);
+        context.globalAlpha = Math.max(0, 1 - devour * 0.9);
 
-        for (let i = 0; i < 12; i++) {
-            const angle = i * Math.PI * 2 / 12;
-            const extension = eater.spikeProgress;
-            const innerRadius = radius * (0.86 + extension * 0.06);
-            const outerRadius = radius * (0.9 + extension * 0.65);
-
-            if (extension <= 0) continue;
-
-            context.fillStyle = "#17151d";
-            context.strokeStyle = "#393242";
-            context.lineWidth = 0.8;
-            context.beginPath();
-            context.moveTo(
-                Math.cos(angle - 0.15) * innerRadius,
-                Math.sin(angle - 0.15) * innerRadius
-            );
-            context.lineTo(
-                Math.cos(angle) * outerRadius,
-                Math.sin(angle) * outerRadius
-            );
-            context.lineTo(
-                Math.cos(angle + 0.15) * innerRadius,
-                Math.sin(angle + 0.15) * innerRadius
-            );
-            context.closePath();
-            context.fill();
-            context.stroke();
-        }
-
-        context.fillStyle = "#050507";
-        context.beginPath();
-        context.arc(0, 0, radius, 0, Math.PI * 2);
-        context.fill();
-
-        const rim = context.createRadialGradient(
-            -radius * 0.3, -radius * 0.35, radius * 0.15,
-            0, 0, radius
-        );
-        rim.addColorStop(0, "rgba(68, 62, 78, 0.62)");
-        rim.addColorStop(0.5, "rgba(25, 23, 30, 0.22)");
-        rim.addColorStop(1, "rgba(0, 0, 0, 0)");
-        context.fillStyle = rim;
-        context.beginPath();
-        context.arc(0, 0, radius, 0, Math.PI * 2);
-        context.fill();
-
-        const mouthOpen = hunting ? 0.9 : 0.12;
-        context.fillStyle = "#000000";
+        const glow = context.createRadialGradient(0, 0, radius * 0.3, 0, 0, radius * 4.5);
+        glow.addColorStop(0, rgba(color, 0.42));
+        glow.addColorStop(1, rgba(color, 0));
+        context.fillStyle = glow;
         context.beginPath();
         context.ellipse(
-            radius * 0.62,
-            0,
-            radius * 0.4,
-            radius * mouthOpen,
-            0,
-            0,
-            Math.PI * 2
+            0, 0,
+            radius * stretch * 4.5,
+            radius * squeeze * 4.5,
+            0, 0, Math.PI * 2
         );
         context.fill();
 
-        if (hunting) {
-            context.strokeStyle = "rgba(116, 91, 126, 0.78)";
-            context.lineWidth = 1.5;
+        // След: мир не сжимается на месте, его протаскивает к пасти.
+        for (let i = 9; i >= 1; i--) {
+            context.globalAlpha = Math.max(0, 1 - devour * 0.9) * (1 - i / 10) * 0.4;
+            context.fillStyle = rgba(color, 0.6);
             context.beginPath();
             context.ellipse(
-                radius * 0.62,
-                0,
-                radius * 0.42,
-                radius * mouthOpen * 1.08,
-                0,
-                0,
-                Math.PI * 2
+                -i * 6, 0,
+                radius * stretch * (1 - i * 0.05),
+                radius * squeeze * 0.8,
+                0, 0, Math.PI * 2
             );
-            context.stroke();
-
-            context.fillStyle = "#d7cbdc";
-            for (let i = -2; i <= 2; i++) {
-                const toothX = radius * (0.43 + Math.abs(i) * 0.1);
-                const toothY = i * radius * 0.12;
-                context.beginPath();
-                context.moveTo(toothX - radius * 0.045, toothY - radius * 0.035);
-                context.lineTo(toothX + radius * 0.045, toothY - radius * 0.035);
-                context.lineTo(toothX, toothY + radius * 0.11);
-                context.closePath();
-                context.fill();
-            }
+            context.fill();
         }
+        context.globalAlpha = Math.max(0, 1 - devour * 0.9);
+
+        context.fillStyle = rgba(color, 0.95);
+        context.beginPath();
+        context.ellipse(
+            0, 0,
+            radius * stretch,
+            radius * squeeze,
+            0, 0, Math.PI * 2
+        );
+        context.fill();
 
         context.restore();
+        context.globalAlpha = 1;
     }
 
     function draw(time) {
@@ -633,7 +840,7 @@
             if (world.state !== "respawning") drawStar(world, time / 1000);
         });
         drawParticles();
-        drawEtefir();
+        drawReaper(time / 1000);
         context.globalAlpha = 1;
     }
 
@@ -656,7 +863,7 @@
                 moveStar(star, dt);
             });
             resolveCollisions();
-            updateEater(dt, now / 1000);
+            updateReaper(dt, now / 1000);
         }
 
         draw(now);
@@ -694,6 +901,17 @@
         window.addEventListener("resize", resize);
     }
     resize();
+    warmUpMassSprite();
+
+    // При отключённой анимации оставляем один застывший кадр:
+    // кромка уже наползла, щупальца тянутся, но ничего не движется.
+    if (reducedMotion) {
+        reaper.phase = "approaching";
+        reaper.reach = 0.62;
+        reaper.tendril = 0.42;
+        reaper.entryY = height * 0.45;
+        reaper.focus = { x: width * 0.72, y: height * 0.42 };
+    }
 
     if (typeof IntersectionObserver === "function") {
         new IntersectionObserver(function (entries) {
