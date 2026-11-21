@@ -50,6 +50,7 @@
 .app {
     background-color: #0e1014;
     background-image:
+        radial-gradient(700px 500px at 6% -6%, rgb(200 167 107 / 5%), transparent 64%),
         radial-gradient(1100px 720px at 84% -12%, rgb(99 166 199 / 9%), transparent 58%),
         radial-gradient(900px 640px at 4% 110%, rgb(200 167 107 / 7%), transparent 60%),
         linear-gradient(160deg, #16181d 0%, #0e1014 55%, #0a0c0f 100%);
@@ -398,13 +399,17 @@
 @media (min-width: 701px) {
     .sidebar {
         position: sticky;
-        top: 10px;
+        top: 0;
         align-self: flex-start;
-        width: 190px;
-        height: calc(100vh - 20px);
-        margin: 10px;
-        padding: 18px 10px;
+        width: 200px;
+        height: 100vh;
+        margin: 0;
+        padding: 24px 14px;
         overflow-y: auto;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: inset -1px 0 0 rgb(255 255 255 / 4%);
     }
 
     .content {
