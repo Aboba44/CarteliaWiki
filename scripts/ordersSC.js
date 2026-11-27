@@ -74,15 +74,7 @@ function showOrder(orderId, fromChurchContext = false, syncRoute = true) {
             setChurchBreadcrumbs(branchId, chamberId, topic.name, order.name, topicIndex);
         }
 
-        const hasDescription = order.description && !isPlaceholderText(order.description);
-
-        content.innerHTML = renderWikiPage(
-            "Церковь · Святые ордена",
-            order.name,
-            hasDescription ? order.description : "",
-            hasDescription ? "" : `<p class="page-empty">${PLACEHOLDER_TEXT}</p>`
-        );
-        return;
+        return renderOrderPage(order, content);
     }
 
     if (syncRoute) setWikiRoute(ROUTES.order(orderId));
@@ -91,14 +83,46 @@ function showOrder(orderId, fromChurchContext = false, syncRoute = true) {
         { label: order.name }
     ]);
 
+    renderOrderPage(order, content);
+}
+
+let orderArticleRenderId = 0;
+
+function renderOrderPage(order, content) {
+    // Описание ордена; если у ордена есть contentFile, ниже подгружается Markdown-статья.
     const hasDescription = order.description && !isPlaceholderText(order.description);
+    const body = order.contentFile
+        ? `<div class="church-article-body" aria-live="polite">Загружаем статью…</div>`
+        : (hasDescription ? "" : `<p class="page-empty">${PLACEHOLDER_TEXT}</p>`);
 
     content.innerHTML = renderWikiPage(
         "Церковь · Святые ордена",
         order.name,
         hasDescription ? order.description : "",
-        hasDescription ? "" : `<p class="page-empty">${PLACEHOLDER_TEXT}</p>`
+        body
     );
+
+    if (order.contentFile) {
+        loadOrderArticle(order, content.querySelector(".church-article-body"), ++orderArticleRenderId);
+    }
+}
+
+async function loadOrderArticle(order, body, renderId) {
+    // Номер рендера не даёт позднему ответу заменить уже открытую другую страницу.
+    try {
+        const articleUrl = new URL(order.contentFile, document.baseURI);
+        const response = await fetch(articleUrl);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const markdown = await response.text();
+        if (renderId !== orderArticleRenderId) return;
+        body.replaceWith(renderMarkdownArticle(markdown, articleUrl, { bodyClass: "church-article-body" }));
+    } catch (error) {
+        if (renderId !== orderArticleRenderId) return;
+        body.textContent = "Не удалось загрузить статью. Проверьте подключение локального сервера и путь к файлу.";
+        body.classList.add("church-article-error");
+        console.error(`Не удалось загрузить статью «${order.name}».`, error);
+    }
 }
 
 // Поисковый индекс: святые ордена.

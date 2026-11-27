@@ -3,7 +3,8 @@ const orders = {
     silverWings: {
         name: "Сереброкрылые Журавли",
         branch: "silver",
-        description: "Описание пока не добавлено."
+        description: "Описание пока не добавлено.",
+        contentFile: "data/articles/orders/silver-wings.md"
     },
     crimsonHeart: {
         name: "Багровые Сердца",

@@ -133,6 +133,8 @@ function renderWikiCards(items, renderItem) {
    ========================= */
 
 const MARKDOWN_LIST_PATTERN = /^(\s*)([-*+]|\d+\.)\s+(.+)$/;
+// Сворачиваемый блок: "::: details Заголовок" ... ":::".
+const MARKDOWN_DETAILS_PATTERN = /^:::\s*details\s+(.+)$/i;
 
 function resolveMarkdownTarget(target, articleUrl) {
     // Внутренние ссылки вида #magic/type/... не трогаем: это маршруты сайта.
@@ -302,12 +304,43 @@ function renderMarkdownTable(lines, startIndex, articleUrl) {
 function isMarkdownBlockStart(lines, index) {
     const line = lines[index]?.trim() || "";
     if (!line) return true;
+    if (/^:::/.test(line)) return true;
     if (/^(#{1,6})\s+/.test(line)) return true;
     if (MARKDOWN_LIST_PATTERN.test(line)) return true;
     if (line.startsWith(">")) return true;
     if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) return true;
     if (line.includes("|") && index + 1 < lines.length && isMarkdownTableSeparator(lines[index + 1])) return true;
     return false;
+}
+
+function renderMarkdownDetails(lines, startIndex, articleUrl) {
+    // Сворачиваемый блок: содержимое разбирается тем же Markdown и прячется под кнопку-заголовок.
+    const summaryText = lines[startIndex].match(MARKDOWN_DETAILS_PATTERN)[1].trim();
+    const details = document.createElement("details");
+    details.className = "article-details";
+
+    const summary = document.createElement("summary");
+    appendMarkdownInline(summary, summaryText, articleUrl);
+    details.appendChild(summary);
+
+    let index = startIndex + 1;
+    const innerLines = [];
+
+    while (index < lines.length && lines[index].trim() !== ":::") {
+        innerLines.push(lines[index]);
+        index += 1;
+    }
+    if (index < lines.length) index += 1;
+
+    const inner = renderMarkdownArticle(innerLines.join("\n"), articleUrl, { bodyClass: "article-details-body" });
+
+    // Заголовки внутри блока не должны попадать в содержание и дублировать id.
+    inner.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
+    while (inner.firstChild) {
+        details.appendChild(inner.firstChild);
+    }
+
+    return { details, nextIndex: index };
 }
 
 function renderMarkdownArticle(markdown, articleUrl, options = {}) {
@@ -322,6 +355,13 @@ function renderMarkdownArticle(markdown, articleUrl, options = {}) {
         const line = lines[index].trim();
         if (!line) {
             index += 1;
+            continue;
+        }
+
+        if (MARKDOWN_DETAILS_PATTERN.test(line)) {
+            const result = renderMarkdownDetails(lines, index, articleUrl);
+            body.appendChild(result.details);
+            index = result.nextIndex;
             continue;
         }
 
@@ -428,6 +468,7 @@ function markdownToPlainText(markdown) {
         .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
         .replace(/^\s{0,3}#{1,6}\s+/gm, " ")
         .replace(/^\s*>\s?/gm, " ")
+        .replace(/^\s*:::\s*(?:details\s+)?.*$/gim, " ")
         .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, " ")
         .replace(/[|`*_~]/g, " ")
         .replace(/\s+/g, " ")

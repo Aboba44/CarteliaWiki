@@ -1,4 +1,4 @@
-/* Внешний вид оболочки и особые визуальные состояния интерфейса. */
+﻿/* Внешний вид оболочки и особые визуальные состояния интерфейса. */
 body {
     background-color: var(--page-bg);
     color: var(--text-primary);
@@ -179,6 +179,49 @@ body :is(
     background: rgba(255, 255, 255, 0.04);
 }
 
+/* Сворачиваемый блок статьи: "::: details Заголовок" ... ":::" в Markdown. */
+.church-article-body .article-details {
+    margin: 20px 0;
+    padding: 10px 18px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.church-article-body .article-details summary {
+    color: var(--accent-strong);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    list-style-position: outside;
+}
+
+.church-article-body .article-details summary:hover {
+    color: var(--accent);
+}
+
+.church-article-body .article-details summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.church-article-body .article-details[open] summary {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+}
+
+.church-article-body .article-details p {
+    margin: 10px 0;
+}
+
+.church-article-body .article-details p:last-child {
+    margin-bottom: 0;
+}
+
 .church-article-body table {
     width: 100%;
     margin: 18px 0;
@@ -205,6 +248,37 @@ body :is(
     margin: 26px 0;
     background: linear-gradient(90deg, transparent, var(--accent-border), transparent);
     border: 0;
+}
+
+/* Ссылки в статьях: золотой акцент вместо синего по умолчанию. */
+.church-article-body a,
+.magic-article-body a,
+.wiki-article a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid var(--accent-border);
+    transition: color 0.2s, border-bottom-color 0.2s;
+}
+
+.church-article-body a:hover,
+.magic-article-body a:hover,
+.wiki-article a:hover {
+    color: var(--accent-strong);
+    border-bottom-color: var(--accent-strong);
+}
+
+.church-article-body a:visited,
+.magic-article-body a:visited,
+.wiki-article a:visited {
+    color: var(--accent);
+}
+
+.church-article-body a:focus-visible,
+.magic-article-body a:focus-visible,
+.wiki-article a:focus-visible {
+    outline: 2px solid var(--accent-border);
+    outline-offset: 2px;
+    border-radius: 2px;
 }
 
 .church-article-error {

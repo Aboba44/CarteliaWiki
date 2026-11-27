@@ -104,6 +104,9 @@ if (data) {
     for (const [orderId, order] of Object.entries(data.orders)) {
         if (!order.name) fail(`data/orders.js: орден "${orderId}" без name`);
         if (!data.church.branches[order.branch]) fail(`data/orders.js: орден "${orderId}" ссылается на ветвь "${order.branch}", которой нет`);
+        if (order.contentFile && !exists(order.contentFile)) {
+            fail(`data/orders.js: орден "${orderId}" — нет файла ${order.contentFile}`);
+        }
     }
 
     const nodes = data.churchHierarchy.nodes || {};
